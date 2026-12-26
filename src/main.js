@@ -356,8 +356,9 @@ function hairModel(k,m){const g=new T.Group(),sp=(r,x,y,z,a=1,b=1,c=1)=>{const o
 
 const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const QT=new T.Quaternion(),QO=new T.Quaternion(),RV=new T.Vector3(),RQ=new T.Quaternion(),DOWN=new T.Vector3(0,-1,0);
+const PRAY=[1,-1].map(s=>new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),new T.Vector3(s*.18,.035,.274).normalize()));
 class Person extends Mover{
- constructor(name,x,z,me,seed){super(x,z);this.me=me;this.g.rotation.y=N;Object.assign(this.pose,{s:0,v:0,c:0,r:0});this.age=0;this.wet=0;const h0=hash(seed),coat=this.coat=mat('#fff'),pants=mat('#39424a');this.seed=seed;
+ constructor(name,x,z,me,seed){super(x,z);this.me=me;this.g.rotation.y=N;Object.assign(this.pose,{s:0,v:0,c:0,r:0,y:0});this.age=0;this.wet=0;const h0=hash(seed),coat=this.coat=mat('#fff'),pants=mat('#39424a');this.seed=seed;
   this.hip=new T.Group();this.g.add(this.hip);
   this.legs=[-1,1].map(s=>{const p=new T.Group();p.position.x=s*.1;this.hip.add(p);mesh(G.leg,pants,0,-.2,0,p);return p});
   this.tor=new T.Group();this.hip.add(this.tor);mesh(G.body,coat,0,.24,0,this.tor);
@@ -378,7 +379,7 @@ class Person extends Mover{
  step(dt){this.run(dt);this.draw(dt)}
  draw(dt){const o=this.pose;this.um.visible=outdoors()&&wx.rain>.3;this.w+=dt*11*this.vel;const sw=this.vel?Math.sin(this.w)*.65:0,b=this.vel?Math.abs(Math.sin(this.w))*.03:0;
   this.age+=dt;const t=this.age;this.hip.position.y=.42-Math.max(o.k*.31,o.s*.315)+b;this.legs[0].rotation.x=sw+o.k*1.5-o.s*1.5;this.legs[1].rotation.x=-sw+o.k*1.5-o.s*1.5;this.legs[0].rotation.y=-o.s*.28;this.legs[1].rotation.y=o.s*.28;this.tor.rotation.z=Math.sin(t*21)*.028*o.c;this.tor.position.y=Math.abs(Math.sin(t*5.5))*.022*o.c;this.tor.rotation.x=o.p;this.head.rotation.x=o.p*.12+o.c*(.12+Math.sin(t*5.5)*.07);this.head.rotation.z=Math.sin(t*4.5)*.1*o.v;
-  this.arms[0].rotation.y=this.arms[1].rotation.y=0;const rub=Math.sin(t*9)*.12*o.c,lap=o.s*.62*(1-o.c)*(1-o.a*.6);this.arms[0].rotation.x=-sw*.7-o.a-o.c*2.25-rub-lap;this.arms[1].rotation.x=sw*.7-o.a-o.c*2.25+rub-lap*(1-o.v)-o.v*.25;this.arms[0].rotation.z=-.12+o.c*.62+lap*.35;this.arms[1].rotation.z=.12-o.a*.12-o.c*.62-lap*.35*(1-o.v)+o.v*(2.45+Math.sin(t*9.5)*.34);if(o.c>.6){this.wet+=dt;while(this.wet>.04){this.wet-=.04;tear(this)}}this.tag.position.y=1.72-Math.max(o.k,o.s)*.34;this.stretch(o.r)}
+  this.arms[0].rotation.y=this.arms[1].rotation.y=0;const rub=Math.sin(t*9)*.12*o.c,lap=o.s*.62*(1-o.c)*(1-o.a*.6);this.arms[0].rotation.x=-sw*.7-o.a-o.c*2.25-rub-lap;this.arms[1].rotation.x=sw*.7-o.a-o.c*2.25+rub-lap*(1-o.v)-o.v*.25;this.arms[0].rotation.z=-.12+o.c*.62+lap*.35;this.arms[1].rotation.z=.12-o.a*.12-o.c*.62-lap*.35*(1-o.v)+o.v*(2.45+Math.sin(t*9.5)*.34);if(o.c>.6){this.wet+=dt;while(this.wet>.04){this.wet-=.04;tear(this)}}this.tag.position.y=1.72-Math.max(o.k,o.s)*.34;this.stretch(o.r);if(o.y>.001){const u=smooth(o.y);this.arms.forEach((p,i)=>p.quaternion.slerp(PRAY[i],u))}}
  /* reach[i]에 정한 곳에 손이 놓이도록 팔을 돌리고, 모자라면 조금 늘린다. w는 0~1 */
   /* reach[i]가 {h}면 안는 팔. 팔의 모양과 길이는 그대로 두고 어깨만 돌린다. 옆으로 벌렸다가 오므려서 몸을 지나지 않는다 */
  wrap(p,i,g,w){this.tor.updateWorldMatrix(true,false);const d=this.tor.worldToLocal(RV.copy(g.h)).sub(p.position).normalize();QT.setFromUnitVectors(DOWN,d);QO.setFromUnitVectors(DOWN,d.set(i?.9:-.9,-.12,.42).normalize());const u=smooth(clamp(w*2,0,1)),v=smooth(clamp(w*2-1,0,1));p.quaternion.slerp(QO,u).slerp(QT,v)}
@@ -490,7 +491,7 @@ let called='';const callKey=()=>cur.id+'@'+dawnNo();
 const summon=()=>{if(isDawn()&&zone==='room'&&guardian()&&alone())called=callKey()};
 /* 매 프레임: 부르면 나타나고, 해가 다 뜨면 돌아간다 */
 function dawn(dt){readTime();const T0=dawnT(),now=isDawn(),on=now&&zone==='room'&&!!cur&&called===callKey();
- if(on){const k=kindOf(cur.kind),key=cur.id+cur.kind+cur.color+JSON.stringify(k);if(!spirit||spirit.key!==key){spirit?.end();spirit=new Spirit(cur);say(`${cur.name}${josa(cur.name,'이','가')} 찾아왔습니다`,6000);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>bell(f),i*260))}if(spirit.still&&!me.q.length){spirit.still=false;spirit.hold=null}if(shot&&(!spirit||!me.q.length))shot=null;spirit.step(dt,T0)}
+ if(on){const k=kindOf(cur.kind),key=cur.id+cur.kind+cur.color+JSON.stringify(k);if(!spirit||spirit.key!==key){spirit?.end();spirit=new Spirit(cur);say(`${cur.name}${josa(cur.name,'이','가')} 찾아왔습니다`,6000);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>bell(f),i*260))}if(spirit.still&&!me.q.length){spirit.still=false;spirit.hold=null}spirit.step(dt,T0)}
  else if(spirit){spirit.end();spirit=null;if(zone==='room'&&!now)say('해가 떴습니다. 다음 새벽에 다시 만나요',7000)}
  const can=now&&zone==='room'&&!on&&T0<DAWN-10&&guardian();if(can!==document.body.classList.contains('dawn')){document.body.classList.toggle('dawn',can);liftSay()}
  const may=zone==='room'&&!on&&guardian();if(may!==document.body.classList.contains('maycall')){document.body.classList.toggle('maycall',may);liftSay()}
@@ -509,10 +510,11 @@ function drawTears(dt){let any=false;tears.forEach((d,i)=>{const on=d.t<1.4&&d.p
 let me,cur=null;const peers=new Map();
 const place=(k,x,msg)=>a=>[{run:a=>a.hold(k)},{to:[x+rnd(-.3,.3),-1.95]},{face:N},{t:.6,k:.8,p:.45,a:1.1},{run:a=>{a.item.clear();if(a.me)gave(k,msg)}},{t:.7},{t:.6,k:0,p:0,a:0}];
 /* 안거나 쓰다듬는 동안 옆에서 가까이 보는 카메라. 더 트인 쪽, 지금 보던 쪽을 고른다. 고른 쪽 팔 번호를 돌려준다 */
-let shot=null,lastShot=null,shotF=0;const SL=new T.Vector3();
-function frame(P,Q,f){const tall=innerHeight>innerWidth,d=tall?4.7:2.7,mx=(P.x+Q.x)/2,mz=(P.z+Q.z)/2;let best=null;
- for(const i of[-1,1])for(const b of[.35,0,.8]){const a=Math.atan2(Math.cos(f)*i+Math.sin(f)*b,-Math.sin(f)*i+Math.cos(f)*b),x=mx+Math.sin(a)*d,z=mz+Math.cos(a)*d,o=zone==='room'&&!OUT.visible?Math.max(0,Math.abs(x)-4.2)+Math.max(0,-1.2-z)*1.5+Math.max(0,z-5.2):Math.max(0,-1.2-z)*1.5,v=-o*4+Math.cos(a-yaw)-Math.abs(b-.35)*.3;if(!best||v>best.v)best={v,i,a,x,z}}
- shot={p:new T.Vector3(best.x,1.5,best.z),l:new T.Vector3(mx,.5,mz)};spirit.az=best.a;return best.i}
+let shot=null,lastShot=null,shotF=0;const SL=new T.Vector3(),FB=new T.Vector3();
+/* 게시판 속이나 바로 뒤로는 들어가지 않는다. w: 살펴볼 각도(음수면 비스듬히 뒤), 거리, 바라볼 높이 */
+function frame(P,Q,f,w={b:[.35,0,.8],d:2.7,t:4.7,y:.5}){const tall=innerHeight>innerWidth,d=tall?w.t:w.d,mx=(P.x+Q.x)/2,mz=(P.z+Q.z)/2;let best=null;board.getWorldPosition(FB);
+ for(const i of[-1,1])for(const b of w.b){const a=Math.atan2(Math.cos(f)*i+Math.sin(f)*b,-Math.sin(f)*i+Math.cos(f)*b),x=mx+Math.sin(a)*d,z=mz+Math.cos(a)*d,o=zone==='room'&&!OUT.visible?Math.max(0,Math.abs(x)-4.2)+Math.max(0,-1.2-z)*1.5+Math.max(0,z-5.2):Math.max(0,-1.2-z)*1.5,L=(x-mx)**2+(z-mz)**2,u=clamp(((FB.x-mx)*(x-mx)+(FB.z-mz)*(z-mz))/L,0,1),v=-o*4-Math.max(0,1.7-Math.hypot(mx+(x-mx)*u-FB.x,mz+(z-mz)*u-FB.z))*5+Math.cos(a-yaw)*(w.k??1)-Math.abs(b-w.b[0])*.3;if(!best||v>best.v)best={v,i,a,x,z}}
+ shot={p:new T.Vector3(best.x,1.5,best.z),l:new T.Vector3(mx,w.y,mz)};if(spirit)spirit.az=best.a;return best.i}
 /* 어깨 높이 y에 맞는 무릎(k)과 허리(p) */
 const crouch=(y,p)=>{if(y>.42-.31+.4*Math.cos(p))return{k:clamp((.42+.4*Math.cos(p)-y)/.31,0,1),p};return{k:1,p:Math.acos(clamp((y-.11)/.4,.68,1))}};
 const shoulderY=q=>.42-.31*q.k+.4*Math.cos(q.p);
@@ -550,7 +552,7 @@ const act={
  flower:a=>[{run:a=>a.hold('flower')},{to:[a.me&&counts.flower<60?((counts.flower*.618+.5)%1-.5)*4.3:rnd(-.3,.3),-1.95]},{face:N},{t:.6,k:.8,p:.45,a:1.1},{run:a=>{a.item.clear();if(a.me)gave('flower','꽃 한 송이를 놓았습니다')}},{t:.7},{t:.6,k:0,p:0,a:0}],
  /* 촛불은 지금 서 있는 자리에서 바로 앞에 놓는다 */
  candle:()=>[{run:a=>a.hold('candle')},{t:.7,k:.8,p:.45,a:1.1},{run:a=>{a.item.clear();if(a.me)giveCandle(candleAt(a))}},{t:.7},{t:.6,k:0,p:0,a:0}],
- bow:()=>[{to:[rnd(-.5,.5),-1.2]},{face:N},{run:a=>a.me&&say('잠시 고개를 숙입니다',5000)},{t:1,p:.42,a:.45},{t:3.6},{t:1,p:0,a:0},{run:a=>a.me&&bell(494)}],
+ bow:()=>[{to:[rnd(-.5,.5),-1.2]},{face:N},{run:a=>{if(!a.me)return;say('두 손을 모으고 기도합니다',5500);const P=a.g.position,f=a.g.rotation.y;frame(P,{x:P.x+Math.sin(f)*1.5,z:P.z+Math.cos(f)*1.5},f,{b:[-.75,-1.1,-.5,-1.6],d:3.3,t:4.6,y:1,k:.3})}},{t:1.1,y:1,p:.2},{t:4.4},{run:a=>{if(a.me){shot=null;bell(494)}}},{t:1,y:0,p:0}],
  item:(a,it)=>it?[{run:a=>a.hold(it)},{to:[rnd(-1.3,1.3),-1.95]},{face:N},{t:.6,p:.42,a:1.35},{run:a=>{a.item.clear();if(a.me)putItem(it)}},{t:.6},{t:.6,p:0,a:0}]:[]
 };
 const FACEB=board.rotation.y+N;
@@ -886,7 +888,7 @@ let toldBoard=false,skyUp=0;
 const BP=new T.Vector3(),boardFar=()=>{board.localToWorld(BP.set(0,0,.9));return Math.hypot(me.g.position.x-BP.x,me.g.position.z-BP.z)};let bookGo=false,byBoard=false;
 const toBoard=()=>{bookGo=boardFar()>2.4;if(!bookGo)show('book');else show();go('board')};
 /* 매 프레임: 걸어서 게시판에 닿으면 열고, 가까이 가면 한 번 알려 준다 */
-function boardStep(){if(zone!=='room'||!me){bookGo=byBoard=false;return}const d=boardFar();if(bookGo){if(actK!=='board'||!me.q.length&&d>2.4)bookGo=false;else if(d<2.1){bookGo=false;show('book')}}const n=d<2.4;if(!toldBoard&&!busy){toldBoard=true;say('오른쪽에 있는 게시판을 누르면 쪽지를 읽고 쓸 수 있습니다',7000)}if(n!==byBoard){byBoard=n;if(n&&!atBoard&&!bookGo&&!me.q.length)say('게시판을 누르면 쪽지를 읽고 쓸 수 있습니다')}}
+function boardStep(){if(shot&&!me?.q.length)shot=null;if(zone!=='room'||!me){bookGo=byBoard=false;return}const d=boardFar();if(bookGo){if(actK!=='board'||!me.q.length&&d>2.4)bookGo=false;else if(d<2.1){bookGo=false;show('book')}}const n=d<2.4;if(!toldBoard&&!busy){toldBoard=true;say('오른쪽에 있는 게시판을 누르면 쪽지를 읽고 쓸 수 있습니다',7000)}if(n!==byBoard){byBoard=n;if(n&&!atBoard&&!bookGo&&!me.q.length)say('게시판을 누르면 쪽지를 읽고 쓸 수 있습니다')}}
 const go=k=>{if(!me)return;actK=k;actN++;me.go(act[k](me),seated(me,k));sendMe(true)};
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{if(atBoard)show();go(b.dataset.act);b.blur();feel(false)});
 const feel=v=>{document.querySelector('nav').classList.toggle('open',v);$('feel').setAttribute('aria-expanded',v);liftSay()};
