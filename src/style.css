@@ -1,0 +1,83 @@
+:root{color-scheme:light;--paper:#fffdf8;--ink:#22363a;--soft:#e4ecdf;--peach:#ffbd8f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#bfe0ea;color:var(--ink);font:16px/1.55 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:var(--paper);cursor:pointer}
+button:hover{background:#fff1e4}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #c2561c;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+header{position:fixed;left:14px;top:14px;width:max-content;max-width:min(400px,calc(100% - 28px));background:#fffdf8ee;border-radius:14px;padding:12px 16px}
+h1,h2{font-family:"Gowun Batang",serif;font-weight:700;margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(22px,3.4vw,32px);line-height:1.15}
+header p{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.go,.go:hover{background:var(--peach)}.go:hover{filter:brightness(1.05)}
+header .row button{font-size:14px;background:var(--soft)}header .row .go{background:var(--peach)}
+nav{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px;pointer-events:none}
+nav button{pointer-events:auto;box-shadow:0 2px 8px #22363a55}
+nav b,header b{font-weight:400;font-size:14px;margin-left:5px;opacity:.75}
+#say{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);margin:0;padding:8px 16px;border-radius:10px;background:#22363ae6;color:#fff;text-align:center;word-break:keep-all;transition:opacity .4s;pointer-events:none}
+#say.gray{background:#666c6ef2;white-space:pre-line;padding:14px 22px;line-height:1.6}
+#sound{position:fixed;right:14px;top:14px;width:46px;height:46px;padding:0;border-radius:50%;background:var(--paper);font-size:22px;line-height:1;box-shadow:0 2px 10px #22363a44}
+@media(max-width:600px){#say{bottom:124px}header{left:10px;top:10px;padding:8px 12px;max-width:calc(100% - 76px)}#sound{right:10px;top:10px}header .row{margin-top:6px}header p{font-size:13px;margin:0}header .row{gap:5px}header .row button{font-size:13px;padding:6px 8px}nav{gap:6px}nav button{padding:8px 11px}}
+aside{position:fixed;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--paper);padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;box-shadow:-6px 0 30px #22363a55}
+aside h2{font-size:24px;line-height:1.2}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top button,.quiet{background:var(--soft)}
+label,legend{font-size:14px;padding:0}
+aside input:not([type=radio]),aside textarea,aside select{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #8ea39d;border-radius:10px;background:#fff;font-size:16px;min-height:44px}
+aside form{display:grid;gap:12px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+fieldset{border:0;margin:0;padding:0}
+.sw{display:flex;gap:8px;margin-top:4px}.sw label{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid #8ea39d;cursor:pointer}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}.sw label:has(:checked){outline:3px solid #c2561c;outline-offset:2px}
+
+.note{font-size:14px;margin:0;color:#45595b}
+ul{list-style:none;margin:0;padding:0}
+#pets button{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:none;border-top:1px solid #d5dfd5;border-radius:0;padding:10px 4px}
+#pets button:hover{background:var(--soft)}#pets button[aria-current=true]{background:#ffeddd}
+.face{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background-size:cover;background-position:center;font:700 22px "Gowun Batang",serif;border:1px solid #0002}
+#pets strong,#pets small{display:block;overflow-wrap:anywhere}#pets strong{font:700 18px/1.3 "Gowun Batang",serif}#pets small,#list small{font-size:14px;color:#45595b}
+#list li{padding:12px 0;border-top:1px solid #d5dfd5;overflow-wrap:anywhere;white-space:pre-wrap;font-family:"Gowun Batang",serif}#list small{display:block;font-family:"Gowun Dodum",sans-serif}
+.places{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.places label{position:relative;border:2px solid #8ea39d;border-radius:12px;overflow:hidden;text-align:center;font-size:16px;padding-bottom:6px;cursor:pointer}
+.places input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.places label:has(:checked){border-color:#c2561c;background:#ffeddd}.places label:has(:focus-visible){outline:3px solid #c2561c}
+.places svg{display:block;width:100%;height:78px;margin-bottom:4px}
+aside h3{font:700 18px/1.3 "Gowun Batang",serif;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid button{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 4px 8px;background:#f1f4ec;border:2px solid transparent;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.grid button:hover{background:#ffeddd}.grid button[aria-pressed=true]{border-color:#c2561c;background:#ffeddd}
+.grid img,.pick img{width:72px;height:72px;object-fit:contain}.grid small{font-size:13px;color:#45595b}
+.req li{padding:10px 0;border-top:1px solid #d5dfd5;overflow-wrap:anywhere}.req small{display:block;font-size:14px;color:#45595b}.req .row{margin-top:6px}.req button{background:var(--soft)}
+#thForm .pick{grid-template-columns:minmax(0,1fr)}#thForm .pick img{width:104px;height:104px;border-radius:8px}aside input[type=file]{min-height:54px;height:auto;padding:9px 10px;line-height:32px}aside input[type=file]::file-selector-button{font:inherit;line-height:20px;margin-right:10px;padding:6px 12px;border:0;border-radius:8px;background:#ffd3b0;color:inherit;cursor:pointer}
+.pick{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.crop{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
+.crop canvas{width:132px;height:169px;border:7px solid #8a5a3b;border-radius:4px;background:#e4ecdf;cursor:pointer;touch-action:none;display:block}
+.crop input[type=file]{position:absolute;width:1px!important;height:1px!important;min-height:0!important;opacity:0;padding:0!important}
+.crop .btn{display:grid;place-items:center;text-align:center;min-height:44px;background:var(--peach);border-radius:10px;padding:8px 12px;font-size:16px;cursor:pointer}.crop .btn:focus-within{outline:3px solid #c2561c;outline-offset:2px}
+.crop input[type=range]{padding:0;border:0;background:none;accent-color:#c2561c}
+body.hall .r,body:not(.hall) .h,body.field .i,body:not(.field) .f{display:none!important}
+#fade{position:fixed;inset:0;background:#2b1c13;opacity:0;pointer-events:none;transition:opacity .45s}#fade.on{opacity:1}
+.tools{display:flex;gap:8px;padding:0 4px 10px 68px}#pets .tools button{background:var(--soft);font-size:14px;padding:6px 12px;width:auto!important;display:block!important;border:0!important;border-radius:10px!important}
+.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cells button{padding:6px 2px;background:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cells button[aria-pressed=true]{outline:3px solid #c2561c;background:#ffeddd}
+.mirror{display:flex;justify-content:center;gap:4px;background:#cfe5e6;border-radius:12px}.mirror img{width:130px;height:170px;object-fit:contain}.sw.wrap{flex-wrap:wrap}.sw.wrap button{width:44px;height:44px;border-radius:50%;border:2px solid #8ea39d;padding:0}.sw.wrap button[aria-pressed=true]{outline:3px solid #c2561c;outline-offset:2px}
+#feel{display:none}@media(max-width:700px){body:not(.hall) #feel{display:block}nav:not(.open) .m{display:none}nav .m{background:#ffeddd}#feel[aria-expanded=true]{outline:2px solid #c2561c}}
+body:not(.spirit) .s,body:not(.maycall) .call{display:none!important}body:not(.dawn) nav .call{opacity:.72;box-shadow:0 2px 8px #22363a55}.names{display:grid;gap:8px}.names div{display:flex;gap:8px}.names input{flex:1;min-width:0;margin:0}.names button{flex:none}.names .names{display:grid}body.hall #guards{display:none}nav .s,nav .call{background:#fff0b8;box-shadow:0 0 0 2px #e9b824,0 2px 8px #22363a55}#openTime{min-height:32px;padding:2px 10px;font-size:13px;background:var(--soft);margin-left:4px}
+#clock{font-variant-numeric:tabular-nums}
+#floorList{display:grid;gap:8px}#floorList button{display:flex;justify-content:space-between;background:var(--soft);padding:10px 16px}#floorList button[aria-current=true]{background:#ffeddd;outline:2px solid #c2561c}
+#pets h3{padding:12px 4px 6px}
+body.board header,body.board nav{visibility:hidden}
+#msg{font:24px/1.3 "Nanum Pen Script","Gowun Batang",cursive}
+#list li{font:25px/1.3 "Nanum Pen Script","Gowun Batang",cursive;border:0;border-radius:4px;padding:14px;margin-bottom:10px;color:#22363a;box-shadow:0 2px 6px #22363a33}#list li button{min-height:44px;padding:4px 12px;font:14px "Gowun Dodum",sans-serif;background:#ffffff99;margin-top:6px}
+@media(max-width:600px){#book{top:auto;height:56%;border-radius:16px 16px 0 0}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{background:var(--soft);font-size:14px;padding:6px 12px}.chips button[aria-pressed=true]{background:#ffeddd;outline:2px solid #c2561c}
+aside input[type=range]{padding:0;border:0;background:none;accent-color:#c2561c}
+aside input[type=color]{padding:4px;height:44px}
+hr{border:0;border-top:1px solid #b9c8bc;width:100%;margin:4px 0}
+/* 왼쪽 위 안내 칸은 화면을 덜 가리도록 작게 */
+header{padding:8px 11px;border-radius:12px;background:#fffdf8e0}header h1{font-size:19px;line-height:1.25}header p{font-size:12.5px;line-height:1.4;margin:1px 0 0}header p:empty{display:none}header .row{margin-top:6px;gap:5px}header .row button{font-size:12.5px;padding:4px 9px;min-height:32px;border-radius:8px}header b{font-size:12.5px;margin-left:3px}header #openTime{min-height:24px;padding:1px 8px;font-size:12px;border-radius:7px}
+@media(max-width:600px){header{padding:7px 9px}header h1{font-size:18px}header p{font-size:12px}header .row{gap:4px;margin-top:5px}header .row button{font-size:12px;padding:5px 6px;min-height:34px}header #openTime{min-height:26px}}
+/* 개발 서버 표시와 입구 */
+#stage{position:fixed;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:3px 12px;border-radius:99px;background:#b3261e;color:#fff;font-size:13px;pointer-events:none}
+@media(max-width:600px){#stage{top:auto;bottom:2px;font-size:11px;padding:1px 9px}}
+#gate{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;background:var(--paper);text-align:center}#gate h1{margin:0}#gate p{margin:0}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:left}#gate input{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #8ea39d;border-radius:10px;font-size:16px}

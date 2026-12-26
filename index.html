@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>흰나비 추모관</title>
+<meta name="description" content="떠난 동물을 함께 추모하는 곳. 아이마다 빈소를 차리고 헌화와 쪽지로 마음을 전하는 3D 온라인 추모관">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D 반려동물 빈소. 바닥을 누르거나 방향키로 움직입니다."></canvas>
+<header>
+  <h1 id="title">흰나비 추모관</h1>
+  <p id="dates">떠난 동물을 함께 추모하는 곳</p><p id="line"></p><p id="guards"></p><p id="here"></p><p><span id="clock"></span> <button id="openTime" hidden>시간 바꾸기</button></p>
+  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
+</header>
+<p id="say" role="status">바닥을 누르거나 WASD로 걷고, 문을 누르면 빈소에 들어갑니다</p>
+<nav>
+  <button class="r call" data-act="summon" id="call">영혼 부르기</button>
+  <button class="r s" data-act="pat">쓰다듬기</button>
+  <button class="r s" data-act="hug">안아주기</button>
+  <button class="go r" data-act="flower">헌화<b></b></button>
+  <button class="go r" data-act="candle">촛불<b></b></button>
+  <button class="go r" data-act="bow">묵념</button>
+  <button class="r" id="feel" aria-expanded="false">마음 표현</button>
+  <button class="r m" data-act="sit">앉아 있기</button>
+  <button class="r m" data-act="cry">눈물 흘리기</button>
+  <button class="r m" data-act="wave">손 흔들기</button>
+  <button class="r" id="openItems">좋아하던 것 올리기<b></b></button>
+  <button class="go h" id="enter" hidden></button><button class="h i" id="openFloors">층 이동</button><button class="h i" id="goOut">바깥 정원으로</button><button class="f" id="goIn">건물 안으로</button>
+  <button id="openLook">꾸미기</button>
+</nav>
+<button id="sound" aria-label="소리 끄기" title="소리 끄기">🔊</button>
+<div id="fade"></div>
+<aside id="reg" hidden aria-label="아이 등록하기">
+  <div class="top"><h2>아이 등록하기</h2><button data-close>닫기</button></div>
+  <div id="loginBox" hidden>
+    <p class="note" style="margin-bottom:12px">등록한 빈소를 나중에도 관리할 수 있도록 로그인이 필요합니다. 추모는 로그인 없이 할 수 있습니다.</p>
+    <button class="go" id="kakao" hidden style="background:#fee500;color:#191600;width:100%;margin-bottom:12px">카카오로 로그인</button>
+    <form id="loginForm"><label>이메일<input id="l-mail" type="email" required autocomplete="email"></label><button class="go">로그인 링크 받기</button></form>
+  </div>
+  <p class="note" id="whoami" hidden></p>
+  <form id="regForm">
+    <fieldset><legend>우리 아이 사진</legend><div class="crop"><canvas id="f-crop" width="480" height="616" role="img" aria-label="액자에 들어갈 사진 미리보기"></canvas><div><label class="btn">사진 고르기<input id="f-photo" type="file" accept="image/*"></label><p class="note" id="f-tip">사진을 올리면 빈소의 액자에 걸립니다. 올리지 않으면 그림이 대신 들어갑니다.</p><label id="f-zl" hidden>크기<input id="f-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div></div></fieldset>
+    <label>이름<input id="f-name" maxlength="12" required autocomplete="off"></label>
+    <label>종류<select id="f-kind"></select></label>
+    <label id="f-wl" hidden>어떤 동물인가요<input id="f-want" maxlength="14" autocomplete="off"></label>
+    <p class="note" id="f-wn" hidden>관리자에게 신청됩니다. 준비되기 전까지는 하얗고 동그란 영혼으로 보입니다.</p>
+    <fieldset><legend>빈소를 차릴 곳</legend><div class="places">
+      <label><svg viewBox="0 0 160 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#efe4cd" d="M0 0h160v56H0z"/><path fill="#c39365" d="M0 56h160v22H0z"/><path fill="#fff" d="M46 6h68v46H46z"/><path fill="#e2d8c4" d="M58 6h3v46h-3zM78 6h3v46h-3zM98 6h3v46h-3z"/><path fill="#fffaf0" d="M40 48h80v14H40z"/><path fill="#8a5a3b" d="M69 20h22v28H69z"/><path fill="#cfe5e6" d="M72 23h16v22H72z"/><g fill="#f7c9b8"><circle cx="50" cy="46" r="5"/><circle cx="60" cy="43" r="5"/><circle cx="100" cy="43" r="5"/><circle cx="110" cy="46" r="5"/></g></svg>실내 빈소<input type="radio" name="place" value="in" checked></label>
+      <label><svg viewBox="0 0 160 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#a9d4e2" d="M0 0h160v50H0z"/><path fill="#f1dcc0" d="M0 50q40-26 80 0t80 0v8H0z"/><path fill="#8fbb63" d="M0 50h160v28H0z"/><path fill="none" stroke="#fff1e8" stroke-width="7" d="M52 60V34a28 26 0 0 1 56 0v26"/><path fill="#8a5a3b" d="M69 26h22v28H69z"/><path fill="#cfe5e6" d="M72 29h16v22H72z"/><path fill="#fffaf0" d="M60 54h40v8H60z"/><circle cx="20" cy="30" r="15" fill="#f7c3c5"/><circle cx="142" cy="30" r="15" fill="#f7c3c5"/></svg>야외 빈소<input type="radio" name="place" value="out"></label>
+    </div></fieldset>
+    <fieldset><legend>털이나 몸 색</legend><div class="sw" id="f-colors"></div></fieldset>
+    <div class="two"><label>처음 만난 날<input id="f-from" type="date"></label><label>떠난 날<input id="f-to" type="date"></label></div>
+    <fieldset><legend>보호자 이름 (선택)</legend><div class="names" id="f-guards"></div></fieldset>
+    <label>아이를 소개하는 한마디<input id="f-line" maxlength="50" autocomplete="off"></label>
+    <p class="note" id="regNote">등록한 이름과 보호자 이름, 사진은 이 페이지를 여는 모든 사람에게 보입니다.</p>
+    <button class="go" id="regGo">빈소 차리기</button>
+  </form>
+</aside>
+<aside id="all" hidden aria-label="추모 목록">
+  <div class="top"><h2>추모 목록</h2><button data-close>닫기</button></div>
+  <p class="note" id="allNote"></p>
+  <ul id="pets"></ul>
+</aside>
+<aside id="time" hidden aria-label="시간 바꾸기">
+  <div class="top"><h2>시간 바꾸기</h2><button data-close>닫기</button></div>
+  <p class="note">관리자만 바꿀 수 있고, 모든 방문자에게 똑같이 적용됩니다. 고른 때부터 시간이 이어서 흐릅니다.</p>
+  <div class="cells" id="tmCells"></div>
+  <button class="quiet" id="tmReset" hidden>원래 시간으로 되돌리기</button>
+</aside>
+<aside id="look" hidden aria-label="캐릭터 꾸미기">
+  <div class="top"><h2>캐릭터 꾸미기</h2><button data-close>닫기</button></div>
+  <div class="mirror"><img id="lkFront" alt="앞모습"><img id="lkBack" alt="뒷모습"></div>
+  <h3>머리 모양</h3><div class="cells" id="lkHair"></div>
+  <fieldset><legend>머리 색</legend><div class="sw wrap" id="lkHc"></div></fieldset>
+  <label>머리 색 직접 고르기<input id="lk-hc" type="color"></label>
+  <fieldset><legend>옷 색</legend><div class="sw wrap" id="lkC"></div></fieldset>
+  <label>옷 색 직접 고르기<input id="lk-c" type="color"></label>
+</aside>
+<aside id="floors" hidden aria-label="층 이동">
+  <div class="top"><h2>층 이동</h2><button data-close>닫기</button></div>
+  <p class="note">한 층에 빈소가 12곳 있습니다. 아래층이 꽉 차면 위층이 배정됩니다.</p>
+  <div id="floorList"></div>
+</aside>
+<aside id="move" hidden aria-label="빈소 옮기기">
+  <div class="top"><h2 id="mvTitle">빈소 옮기기</h2><button data-close>닫기</button></div>
+  <p class="note" id="mvNow"></p>
+  <label>옮길 곳<select id="mv-place"></select></label>
+  <div class="cells" id="mvCells"></div>
+  <button class="go" id="mvGo" disabled>옮길 자리를 고르세요</button>
+</aside>
+<aside id="items" hidden aria-label="좋아하던 것 올리기">
+  <div class="top"><h2>좋아하던 것 올리기</h2><button data-close>닫기</button></div>
+  <p class="note" id="tableNote"></p>
+  <div id="swapBox" hidden><h3 id="swapTitle"></h3><p class="note" id="swapTip" style="margin:4px 0 10px"></p><div class="grid" id="swapGrid"></div><div class="row"><button class="quiet" id="swapNo">그만두기</button></div></div>
+  <div id="groups" style="display:grid;gap:10px"></div>
+  <hr>
+  <h3>직접 입력</h3>
+  <p class="note">좋아하던 것의 사진을 고르고 이름을 붙이면 바로 상에 올라갑니다. 이 빈소에만 보입니다.</p>
+  <form id="thForm"><div class="pick"><img id="t-prev" alt="고른 사진 미리보기" hidden><label>사진<input id="t-photo" type="file" accept="image/*"></label></div>
+   <label>이름<input id="t-name" maxlength="14" required autocomplete="off"></label>
+   <button class="go">상에 올리기</button></form>
+  <ul class="req" id="myThings"></ul>
+</aside>
+<aside id="admin" hidden aria-label="신청 관리">
+  <div class="top"><h2>신청 관리</h2><button data-close>닫기</button></div>
+  <p class="note">이 화면은 관리자에게만 보입니다.</p>
+  <h3>들어온 신청</h3><ul class="req" id="pend"></ul>
+  <hr>
+  <h3 id="mkTitle">새 물품 제공하기</h3>
+  <form id="mkForm"><label>이름<input id="m-name" maxlength="14" required autocomplete="off"></label>
+   <div><label>종류 (자유롭게 적으세요)<input id="m-cat" maxlength="12" required autocomplete="off" value="음식"></label><div class="chips" id="m-cats"></div></div>
+   <label>제공 범위<select id="m-pet"><option value="">모든 빈소</option></select></label>
+   <div class="pick"><img id="m-prev" alt="물품 미리보기"><label>모양<select id="m-shape"></select></label></div>
+   <label id="m-el" hidden>이모지 하나<input id="m-emoji" maxlength="16" autocomplete="off" placeholder="🧦"></label>
+   <fieldset><legend>색</legend><div class="sw" id="m-colors"></div></fieldset>
+   <label>원하는 색 직접 고르기<input id="m-hex" type="color" value="#e0644a"></label>
+   <label>사진으로 대신하기 (선택)<input id="m-photo" type="file" accept="image/*"></label>
+   <div class="row" style="margin:0"><button class="go" id="m-go">제공하기</button><button type="button" class="quiet" id="m-cancel" hidden>그만두기</button></div></form>
+  <h3>제공 중인 물품</h3><ul class="req" id="given"></ul>
+  <hr>
+  <h3 id="anTitle">새 동물 추가하기</h3>
+  <p class="note">추가한 동물은 등록할 때 고를 수 있고, 새벽에 영혼으로 부를 수 있습니다.</p>
+  <form id="anForm"><label>이름<input id="a-name" maxlength="14" required autocomplete="off"></label>
+   <div class="pick"><img id="a-prev" alt="동물 미리보기"><label>닮은 모습<select id="a-base"></select></label></div>
+   <label id="a-el" hidden>이모지 하나<input id="a-emoji" maxlength="16" autocomplete="off" placeholder="🦔"></label>
+   <label>크기<input id="a-size" type="range" min="0.5" max="1.8" step="0.05" value="1"></label>
+   <div class="row" style="margin:0"><button class="go">추가하기</button><button type="button" class="quiet" id="a-cancel" hidden>그만두기</button></div></form>
+  <h3>추가한 동물</h3><ul class="req" id="zooList"></ul>
+  <div id="offBox" hidden><h3>내린 기본 물품</h3><ul class="req" id="offs"></ul></div>
+</aside>
+<aside id="book" hidden aria-label="게시판">
+  <div class="top"><h2 id="bookTitle">게시판</h2><button data-close>닫기</button></div>
+  <form id="bookForm"><label>전하고 싶은 말<textarea id="msg" rows="3" maxlength="200" required></textarea></label>
+   <label>보내는 이<input id="nick" maxlength="10" required autocomplete="off"></label>
+   <fieldset><legend>쪽지 색</legend><div class="sw" id="n-colors"></div></fieldset>
+   <button class="go">게시판에 붙이기</button></form>
+  <ul id="list"></ul>
+</aside>
+<aside id="manage" hidden aria-label="빈소 관리">
+  <div class="top"><h2>빈소 관리</h2><button data-close>닫기</button></div>
+  <h3>빈소 장소</h3><button class="quiet" id="swap"></button>
+  <div id="own" style="display:grid;gap:12px"><h3>동물 종류와 색</h3>
+  <label>종류<select id="c-kind"></select></label>
+  <label id="c-wl" hidden>어떤 동물인가요<input id="c-want" maxlength="14" autocomplete="off"></label>
+  <div class="sw wrap" id="c-colors"></div>
+  <div><button class="go" id="c-kgo">이 모습으로 바꾸기</button></div>
+  <ul class="req" id="anReq"></ul>
+  <h3>보호자 이름</h3><p class="note">6명까지 적을 수 있고, 빈소와 문패에 함께 보입니다.</p><div class="names" id="c-guards"></div><div><button class="go" id="c-ggo">보호자 이름 저장</button></div>
+  <h3>액자 사진</h3><div class="crop"><canvas id="c-crop" width="480" height="616" role="img" aria-label="액자에 들어갈 사진 미리보기"></canvas><div><label class="btn">새 사진 고르기<input id="c-photo" type="file" accept="image/*"></label><p class="note" id="c-tip">사진을 올리면 빈소의 액자에 걸립니다. 올리지 않으면 그림이 대신 들어갑니다.</p><label id="c-zl" hidden>크기<input id="c-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div></div><div class="row"><button class="go" id="c-save" disabled>이 사진으로 바꾸기</button></div>
+  <h3>등록 지우기</h3><p class="note">빈소와 함께 게시판의 쪽지도 모두 지워집니다.</p><div class="row"><button class="quiet" id="del">이 아이의 등록 지우기</button></div></div>
+</aside>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
