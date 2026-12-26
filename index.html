@@ -13,7 +13,7 @@
 <header>
   <h1 id="title">흰나비 추모관</h1>
   <p id="dates">떠난 동물을 함께 추모하는 곳</p><p id="line"></p><p id="guards"></p><p id="here"></p><p><span id="clock"></span> <button id="openTime" hidden>시간 바꾸기</button></p>
-  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
+  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openRoster" hidden>전체 빈소 관리</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
 </header>
 <p id="say" role="status">바닥을 누르거나 WASD로 걷고, 문을 누르면 빈소에 들어갑니다</p>
 <nav>
@@ -140,8 +140,17 @@
    <button class="go">게시판에 붙이기</button></form>
   <ul id="list"></ul>
 </aside>
+<aside id="roster" hidden aria-label="전체 빈소 관리">
+  <div class="top"><h2>전체 빈소 관리</h2><button data-close>닫기</button></div>
+  <p class="note">이 화면은 관리자에게만 보입니다.</p>
+  <label>찾기<input id="rs-q" type="search" autocomplete="off" placeholder="이름, 보호자, 호실"></label>
+  <div class="two"><label>장소<select id="rs-pl"><option value="">모든 곳</option><option value="in">실내</option><option value="out">야외</option></select></label><label>순서<select id="rs-by"><option value="new">최근 등록 순</option><option value="no">자리 순</option><option value="name">이름 순</option></select></label></div>
+  <p class="note" id="rsNote" role="status"></p>
+  <ul id="rsList"></ul>
+  <button class="quiet" id="rsMore" hidden>더 보기</button>
+</aside>
 <aside id="manage" hidden aria-label="빈소 관리">
-  <div class="top"><h2>빈소 관리</h2><button data-close>닫기</button></div>
+  <div class="top"><h2 id="mpTitle">빈소 관리</h2><button id="mpClose">닫기</button></div>
   <h3>빈소 장소</h3><button class="quiet" id="swap"></button>
   <div id="own" style="display:grid;gap:12px"><h3>동물 종류와 색</h3>
   <label>종류<select id="c-kind"></select></label>

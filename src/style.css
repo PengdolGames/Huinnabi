@@ -66,6 +66,7 @@ body:not(.spirit) .s,body:not(.maycall) .call{display:none!important}body:not(.d
 #clock{font-variant-numeric:tabular-nums}
 #floorList{display:grid;gap:8px}#floorList button{display:flex;justify-content:space-between;background:var(--soft);padding:10px 16px}#floorList button[aria-current=true]{background:#ffeddd;outline:2px solid #c2561c}
 #pets h3{padding:12px 4px 6px}
+#rsList li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:12px 4px;border-top:1px solid #d5dfd5}#rsList strong,#rsList small{display:block;overflow-wrap:anywhere}#rsList strong{font:700 18px/1.3 "Gowun Batang",serif}#rsList small{font-size:14px;color:#45595b}#rsList .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}#rsList .acts button{background:var(--soft);font-size:14px;padding:6px 12px;min-height:36px}#rsList .acts .go{background:var(--peach)}#rsMore{width:100%;margin-top:8px}
 body.board header,body.board nav{visibility:hidden}
 #msg{font:24px/1.3 "Nanum Pen Script","Gowun Batang",cursive}
 #list li{font:25px/1.3 "Nanum Pen Script","Gowun Batang",cursive;border:0;border-radius:4px;padding:14px;margin-bottom:10px;color:#22363a;box-shadow:0 2px 6px #22363a33}#list li button{min-height:44px;padding:4px 12px;font:14px "Gowun Dodum",sans-serif;background:#ffffff99;margin-top:6px}
