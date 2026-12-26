@@ -5,7 +5,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), clamp=T.MathUtils.clamp, N=Math.PI;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 /* 안내 문구는 버튼 줄 바로 위에 둔다 */
-const liftSay=()=>{const n=document.querySelector('nav');$('say').style.bottom=n.offsetHeight+26+'px'};
+const liftSay=()=>{const n=document.querySelector('nav');if($('gate'))return;$('say').style.bottom=n.offsetHeight+26+'px'};
 const say=(s,ms=4500)=>{const e=$('say');e.classList.remove('gray');e.textContent=s;e.style.opacity=1;liftSay();clearTimeout(say.t);say.t=setTimeout(()=>e.style.opacity=0,ms)};
 
 /* ---------- 장면과 조명 ---------- */
@@ -761,13 +761,16 @@ async function fade(f){if(busy==='fade')return;busy='fade';$('fade').classList.a
 function setZone(z){zone=z;document.body.classList.toggle('hall',z!=='room');document.body.classList.toggle('field',z==='field');ROOM.visible=z==='room';HALL.visible=z==='hall';FIELD.visible=z==='field';SKYG.visible=LAND.visible=z==='field';SKYG.position.set(0,0,0);LAND.position.set(0,0,0);pace={hall:3.4,field:4.6,room:2.3}[z];if(me)me.sp=pace;if(ring)ring.visible=false;keys.clear();yaw=0;pitch=z==='hall'?.2:.27;for(const d of slots)d.open=d.want=0}
 /* 복도로 나가기: 호실 번호를 주면 그 문 앞에 선다 */
 /* 번호(실내 1~120, 예시는 0)를 주면 그 문 앞에, 없으면 그 층 입구에 선다 */
+/* 로그인하고 돌아온 주소(#access_token=…)는 supabase-js가 읽을 때까지 지우지 않는다 */
+const AUTH=/[#&](access_token|error|error_code)=/;
+const badLink=()=>{if(/[#&]error/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch{}say('이 링크는 이미 썼거나 시간이 지났습니다. 메일을 다시 받아 주세요',9000)}};
 function toHall(no){setZone('hall');if(no!=null)hallNo=no?Math.ceil(no/PER)-1:0;const i=no==null?-1:no?(no-1)%PER:PER;me.stop();me.g.position.set(i<0?0:HS(i)*.35,0,i<0?HSTART:Math.min(7,HZ(i)+1.9));me.g.rotation.y=N;look.set(me.g.position.x*.5,1.3,me.g.position.z-1.1);
  S.background=C('#e4dac8');S.fog=null;sun.intensity=1.25;sun.color.set('#fff0d8');hemi.color.set('#fffaf0');hemi.groundColor.set('#9a7c62');hemi.intensity=1.7;
- $('title').textContent='흰나비 추모관';$('dates').textContent='떠난 동물을 함께 추모하는 곳';$('here').textContent='';if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ $('title').textContent='흰나비 추모관';$('dates').textContent='떠난 동물을 함께 추모하는 곳';$('here').textContent='';if(location.hash&&!AUTH.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  near=null;$('enter').hidden=true;drawPets();drawReqs();sendMe(true);syncPeers()}
 /* 건물 밖으로 나간다. 번호를 주면 그 자리 앞에 선다 */
 function toField(no){setZone('field');me.stop();me.g.position.set(no?siteX(no):0,0,no?siteZ(no)+2.3:3.6);me.g.rotation.y=N;look.set(me.g.position.x*.8,1.45,me.g.position.z-1.1);skyLight();near=null;fieldRow=-1;
- $('title').textContent='흰나비 추모관';$('dates').textContent='떠난 동물을 함께 추모하는 곳';$('here').textContent='';if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ $('title').textContent='흰나비 추모관';$('dates').textContent='떠난 동물을 함께 추모하는 곳';$('here').textContent='';if(location.hash&&!AUTH.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  $('enter').hidden=true;drawPets();drawReqs();sendMe(true);syncPeers()}
 const leaveTo=p=>p.sample||placeOf(p)==='in'?toHall(p.room||0):toField(p.room);
 function skyLight(){readSky();wasRain=wx.rain>.4;wasBow=wx.bow>.35;S.background=SKY;S.fog=FOG;sun.color.set('#ffe2bd');hemi.color.set('#e6f4ff');hemi.groundColor.set('#8aa06a')}
@@ -851,7 +854,17 @@ $('mkForm').onsubmit=async e=>{e.preventDefault();const name=$('m-name').value.t
   if(mPhoto){if(api)try{it.photo=await api.upload(mPhoto)}catch{throw{code:'photo'}}else it.data=mPhoto.toDataURL('image/jpeg',.7)}
   const fixed=!!editing;await store.put('items',editing?.id||newId(),it);if(making){const {id,...v}=making;await store.put('requests',id,{...v,status:'done'})}formFor({});say(fixed?`${name}${josa(name,'을','를')} 고쳤습니다`:`${name}${josa(name,'을','를')} 제공합니다`)}catch(x){say(x?.code==='photo'?'사진을 올릴 수 없습니다. 모양을 골라 주세요':why(x),6000)}if(b)b.disabled=false};
 const drawLogin=()=>{const need=!!api&&!api.member;$('loginBox').hidden=!need;$('regForm').hidden=need;$('kakao').hidden=!api?.kakao;$('whoami').hidden=!api?.member;if(api?.member)$('whoami').replaceChildren(`${api.email||'카카오 계정'}로 로그인했습니다. `,el('button',{type:'button',className:'quiet',textContent:'로그아웃',onclick:()=>api.logout()}))};
-$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{await api.loginEmail($('l-mail').value.trim());say('메일로 보낸 링크를 이 기기에서 열어 주세요',9000)}catch{say('메일을 보내지 못했습니다. 주소를 확인하고 잠시 뒤에 다시 해 주세요',6000)}if(b)b.disabled=false};
+/* 로그인: 메일로 코드를 받아 이 화면에 넣는다. 메일을 다른 기기에서 열어도 된다. 메일 앱에 다녀오는 사이 페이지가 새로 열려도 이어지게 주소를 잠깐 기억한다 */
+const LOGIN={get(){try{const v=JSON.parse(sessionStorage.getItem('petfun.login'));return v&&Date.now()-v.at<36e5?v:null}catch{return null}},set(v){try{v?sessionStorage.setItem('petfun.login',JSON.stringify(v)):sessionStorage.removeItem('petfun.login')}catch{}}};
+let mailTo='';
+const drawCode=()=>{$('loginForm').hidden=!!mailTo;$('codeForm').hidden=!mailTo;$('l-sent').textContent=mailTo?`${mailTo}로 메일을 보냈습니다. 메일에 적힌 숫자 코드를 넣어 주세요. 메일은 다른 기기에서 열어도 됩니다.`:''};
+const loginErr=e=>say(e?.code==='mail_limit'?'지금은 메일을 더 보낼 수 없습니다. 한 시간쯤 뒤에 다시 해 주세요':e?.code==='wait'?`${e.wait||60}초 뒤에 다시 받을 수 있습니다`:'메일을 보내지 못했습니다. 주소를 확인하고 잠시 뒤에 다시 해 주세요',7000);
+async function sendCode(to,b){if(b)b.disabled=true;try{await api.loginEmail(to);mailTo=to;LOGIN.set({to,at:Date.now()});$('l-code').value='';drawCode();$('l-code').focus();say('메일을 보냈습니다')}catch(e){loginErr(e)}if(b)b.disabled=false}
+$('loginForm').onsubmit=e=>{e.preventDefault();sendCode($('l-mail').value.trim(),e.submitter)};
+$('codeForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{await api.loginCode(mailTo,$('l-code').value);LOGIN.set(null);say('로그인했습니다')}catch(x){say(x?.code==='bad_code'?'메일에 적힌 숫자만 넣어 주세요':x?.code==='wait'||x?.code==='mail_limit'?'너무 여러 번 시도했습니다. 잠시 뒤에 다시 해 주세요':'코드가 맞지 않거나 시간이 지났습니다. 가장 최근 메일의 코드인지 확인해 주세요',7000);$('l-code').select()}if(b)b.disabled=false};
+$('l-again').onclick=e=>sendCode(mailTo,e.currentTarget);
+$('l-other').onclick=()=>{mailTo='';LOGIN.set(null);drawCode();$('l-mail').focus()};
+mailTo=LOGIN.get()?.to||'';drawCode();
 $('kakao').onclick=()=>api.loginKakao().catch(()=>say('카카오 로그인을 열지 못했습니다'));
 fillKinds();
 $('openReg').onclick=()=>{drawLogin();show('reg')};$('openList').onclick=()=>{drawPets();show('all')};$('openManage').onclick=()=>{drawKind();guardC.set(guardsOf(cur));cropC.clear();show('manage')};
@@ -951,13 +964,13 @@ const pick=()=>pets.find(p=>p.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const p=pick();if(p&&!(zone==='room'&&p.id===cur?.id))tryVisit(p)});
 const fields=['f-name','f-kind','f-from','f-to','f-line','msg','t-name','m-name','m-cat','m-emoji','f-want','a-name'];
 function begin(d){for(const i of fields)if(d?.[i])$(i).value=d[i];if(d?.open)show(d.open);if(d?.color){const c=document.querySelector(`[name=color][value=${d.color}]`);if(c)c.checked=true}
- cur=SAMPLE;const at=location.hash.slice(1);me=new Person('나',0,HSTART,true,sess);me.dress(load('petfun.look',null));toHall();if(at&&at!=='sample')wanted=at;else if(at)toHall(0);
+ cur=SAMPLE;const at=AUTH.test(location.hash)?'':location.hash.slice(1);me=new Person('나',0,HSTART,true,sess);me.dress(load('petfun.look',null));toHall();if(at&&at!=='sample')wanted=at;else if(at)toHall(0);
  if(import.meta.env.DEV)window.game={tick,act,R,visit,get me(){return me},get cur(){return cur},get zone(){return zone},slots,sites,toHall,toField,get rooms(){return rooms},setWx(t){wxFix=t},setTod(t){todFix=t},get spirit(){return spirit},get shift(){return shift},get lit(){return[...candles,...spotC].filter(g=>g.visible).map(g=>[g.position.x,g.position.z])},callKey,petModel,KN,picture,get busy(){return busy},drawAll,rainBus,testMusic:async n=>{const c=new OfflineAudioContext(2,44100*n,44100),o=chain0(c);o.m.gain.value=.9;for(let i=0;i*BAR<n;i++)playBar(c,o,i,i*BAR+.1);return c.startRendering()},get peers(){return peers},stop:()=>R.setAnimationLoop(null)};
  R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-t0)/1000||.016);t0=t;tick(dt)});connect()}
 /* 개발 서버는 관리자만 들어온다. 여기서 화면을 가리지만, 실제로 막는 것은 supabase/dev-lock.sql이다 */
 function devGate(){R.setAnimationLoop(null);$('say').style.opacity=0;music(false);for(const q of document.querySelectorAll('body>:not(#say)'))q.hidden=true;for(const q of ['header','nav','#view'])document.querySelector(q).style.display='none';
  const m=api.member,box=el('main',{id:'gate'},el('h1',{textContent:'개발 서버'}),el('p',{textContent:m?`${api.email||'이 계정'}은 관리자가 아닙니다.`:'관리자만 들어올 수 있습니다. 관리자 이메일로 로그인해 주세요.'}));
- if(m)box.append(el('button',{type:'button',className:'go',textContent:'로그아웃',onclick:()=>api.logout()}));else{const l=$('loginBox');l.hidden=false;l.querySelector('.note').remove();$('kakao').hidden=!api.kakao;box.append(l)}document.body.append(box)}
+ if(m)box.append(el('button',{type:'button',className:'go',textContent:'로그아웃',onclick:()=>api.logout()}));else{const l=$('loginBox');l.hidden=false;l.querySelector('.note').remove();$('kakao').hidden=!api.kakao;box.append(l);}document.body.append(box);$('say').style.opacity=0;$('say').style.zIndex=9;$('say').style.bottom='32px';badLink()}
 async function connect(){let b=null,down0=false;try{b=await connectBackend()}catch{down0=true}
  if(down0){say('서버에 연결하지 못했습니다. 잠시 뒤에 새로고침해 주세요',20000);return}
  if(!b){settled=true;editor=true;pets=[...loc.pets];given=loc.items;reqs=loc.reqs;zoo=loc.zoo;zooChanged();drawAll();setShift(load('petfun.shift',0));$('regNote').textContent='서버가 설정되지 않아 이 기기에만 저장됩니다.';drawPets();arrive();ready.ok();return}
@@ -965,6 +978,6 @@ async function connect(){let b=null,down0=false;try{b=await connectBackend()}cat
  api=b;uid=b.uid;editor=b.editor;room=b.room;room.onPeers(syncPeers);room.onChanged(()=>{if(zone==='room'&&cloud())reload(cur)});sendMe(true);drawLogin();
  try{await Promise.all([b.watch('animals',l=>{zoo=l;zooChanged()}),b.watch('settings',setShift),b.watch('items',l=>{given=l.map(i=>({...i,petName:pets.find(p=>p.id===i.pet)?.name}));drawAll()}),b.watch('requests',l=>{reqs=l;drawReqs()}),
   b.watch('pets',l=>{pets=l;number();const now=zone==='room'&&pets.find(p=>p.id===cur?.id);if(now){const mv=now.place!==cur.place;cur.place=now.place;cur.no=now.no;cur.room=now.room;cur.guards=now.guards;drawGuards();if(mv)venue(cur)}if(now&&(now.kind!==cur.kind||now.color!==cur.color)){cur.kind=now.kind;cur.color=now.color;setFace(cur);$('dates').textContent=[roomName(cur),kindName(cur.kind),span(cur)].filter(Boolean).join(' · ')}if(now&&now.photo!==cur.photo){cur.photo=now.photo;setFace(cur)}drawPets()})])}catch{say('등록된 아이들을 불러오지 못했습니다. 새로고침해 주세요',9000)}
- settled=true;arrive();ready.ok()}
+ settled=true;arrive();badLink();ready.ok()}
 await Promise.race([Promise.all([document.fonts.load('700 40px "Gowun Batang"','보리이름에게전하는말예시빈소호실비어있음바깥정원흰나비추모관 0123456789~.'),document.fonts.load('46px "Gowun Dodum"','나0123456789 ~.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
 begin();

@@ -9,6 +9,7 @@ const PHOTO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
 
 const fail = e => {
   const m = e?.message || '';
+  if (e?.code === 'over_email_send_rate_limit' || e?.code === 'over_request_rate_limit') throw {code: /after \d+ second/.test(m) ? 'wait' : 'mail_limit', wait: +(m.match(/after (\d+) second/) || [])[1] || 0, message: m};
   throw {code: CODES.find(c => m.includes(c)) || (e?.code === '42501' || /row-level security|permission denied/.test(m) ? 'denied' : 'unknown'), message: m};
 };
 const run = async q => { const {data, error} = await q; if (error) fail(error); return data; };
@@ -57,6 +58,12 @@ export async function connect() {
     photoUrl: f => PHOTO.test(f || '') ? sb.storage.from('photos').getPublicUrl(f).data.publicUrl : null,
 
     async loginEmail(email) { await run(sb.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}})); },
+    // 메일의 숫자 코드로 로그인한다. 코드 대신 메일 속 링크 주소를 붙여 넣어도 된다. 끝나면 위의 onAuthStateChange가 새로 읽는다
+    async loginCode(email, text) {
+      const t = text.trim(), token_hash = t.match(/[?&]token(?:_hash)?=([\w-]+)/)?.[1], token = t.replace(/[\s-]/g, '');
+      if (!token_hash && !/^\d{6,10}$/.test(token)) throw {code: 'bad_code'};
+      await run(sb.auth.verifyOtp(token_hash ? {token_hash, type: 'email'} : {email, token, type: 'email'}));
+    },
     async loginKakao() { await run(sb.auth.signInWithOAuth({provider: 'kakao', options: {redirectTo: location.origin + location.pathname}})); },
     async logout() { await sb.auth.signOut(); location.reload(); },
 

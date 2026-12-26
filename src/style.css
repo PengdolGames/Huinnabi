@@ -80,4 +80,4 @@ header{padding:8px 11px;border-radius:12px;background:#fffdf8e0}header h1{font-s
 /* 개발 서버 표시와 입구 */
 #stage{position:fixed;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:3px 12px;border-radius:99px;background:#b3261e;color:#fff;font-size:13px;pointer-events:none}
 @media(max-width:600px){#stage{top:auto;bottom:2px;font-size:11px;padding:1px 9px}}
-#gate{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;background:var(--paper);text-align:center}#gate h1{margin:0}#gate p{margin:0}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:left}#gate input{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #8ea39d;border-radius:10px;font-size:16px}
+#gate{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;background:var(--paper);text-align:center}#gate h1{margin:0}#gate p{margin:0}#gate form:not([hidden]){display:grid;gap:12px;width:min(320px,86vw);text-align:left}#gate input{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #8ea39d;border-radius:10px;font-size:16px}

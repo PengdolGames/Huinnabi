@@ -38,7 +38,8 @@
   <div id="loginBox" hidden>
     <p class="note" style="margin-bottom:12px">등록한 빈소를 나중에도 관리할 수 있도록 로그인이 필요합니다. 추모는 로그인 없이 할 수 있습니다.</p>
     <button class="go" id="kakao" hidden style="background:#fee500;color:#191600;width:100%;margin-bottom:12px">카카오로 로그인</button>
-    <form id="loginForm"><label>이메일<input id="l-mail" type="email" required autocomplete="email"></label><button class="go">로그인 링크 받기</button></form>
+    <form id="loginForm"><label>이메일<input id="l-mail" type="email" required autocomplete="email"></label><button class="go">로그인 코드 받기</button></form>
+    <form id="codeForm" hidden><p class="note" id="l-sent"></p><label>메일로 받은 코드<input id="l-code" required autocomplete="one-time-code" inputmode="numeric" autocapitalize="off" spellcheck="false"></label><button class="go">로그인</button><p><button type="button" id="l-again">코드 다시 받기</button> <button type="button" id="l-other">다른 이메일 쓰기</button></p></form>
   </div>
   <p class="note" id="whoami" hidden></p>
   <form id="regForm">
