@@ -1,3 +1,4 @@
+import rainUrl from './rain.mp3?url';
 import * as T from 'three';
 import {connect as connectBackend,DEV_STAGE} from './backend.js';
 const $=i=>document.getElementById(i), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -583,13 +584,11 @@ function playBar(c,o,n,t){const ch=CH[n%8],soft=Math.floor(n/8)%3===2;
  ch.forEach((m,i)=>{for(const d of[-6,6]){const s=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();s.type=i?'triangle':'sine';s.frequency.value=hz(m);s.detune.value=d+rnd(-2,2);f.frequency.setValueAtTime(420,t);f.frequency.linearRampToValueAtTime(1000,t+BAR*.5);f.frequency.linearRampToValueAtTime(420,t+BAR*1.3);const v=i?.021:.05;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+2.4);g.gain.setValueAtTime(v,t+BAR*.8);g.gain.linearRampToValueAtTime(0,t+BAR*1.45);s.connect(f).connect(g);g.connect(o.m);g.connect(o.rev);s.start(t);s.stop(t+BAR*1.5)}});
  ME[n%8].forEach(([b,m],i)=>{if(soft&&i%2)return;box0(c,o,t+b*BAR/8+rnd(0,.03),m,.085+rnd(-.012,.012))});
  if(!soft)[1,3,2,4].forEach((k,i)=>box0(c,o,t+(i*2+1)*BAR/8+rnd(0,.03),ch[k],.026))}
-/* 빗소리: 쏴 하는 바탕 소리에 가까이 떨어지는 빗방울을 섞는다. 음악과 따로 나가서 음악에 묻히지 않는다 */
+/* 빗소리: 실제로 녹음한 빗방울 소리(CC0)를 18초씩 이어 돌린다. 파일 앞뒤 0.1초는 이음매가 어긋나지 않게 둔 여유다. 음악과 따로 나가서 음악에 묻히지 않는다 */
 let rainG=null;
-function rainBus(c){const n=c.sampleRate*5|0,x=2400,b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=new Float32Array(n+x);let l=0,w=0;for(let i=0;i<n+x;i++){const q=Math.random()*2-1;l+=(q-l)*.42;w+=(q-w)*.03;d[i]=l*.3+w*.5}
-  for(let m=0;m<1500;m++){const at=Math.random()*(n-1500)|0,f=900+Math.random()**2*4200,a=.1+Math.random()**4*.75,t=c.sampleRate*(.0025+Math.random()*.008);for(let i=0;i<t*5&&at+i<n;i++)d[at+i]+=Math.sin(i*f*6.283/c.sampleRate)*a*Math.exp(-i/t)}
-  const o=b.getChannelData(k);for(let i=0;i<n;i++)o[i]=i<x?d[i]*(i/x)+d[n+i]*(1-i/x):d[i]}
- const s=c.createBufferSource(),h=c.createBiquadFilter(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;h.type='highpass';h.frequency.value=180;f.frequency.value=6500;g.gain.value=0;s.connect(h).connect(f).connect(g).connect(c.destination);s.start();return g}
-function rainSound(){if(!ac)return;const v=on&&outdoors()?wx.rain*.32:0;if(!rainG){if(!v)return;rainG=rainBus(ac)}rainG.gain.setTargetAtTime(v,ac.currentTime,v?.7:.35)}
+const rainFile=()=>fetch(rainUrl).then(r=>r.arrayBuffer());
+function rainBus(c){const f=c.createBiquadFilter(),g=c.createGain();f.frequency.value=7500;f.Q.value=.3;g.gain.value=0;f.connect(g).connect(c.destination);g.ready=rainFile().then(d=>c.decodeAudioData(d)).then(b=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.1;s.loopEnd=18.1;s.connect(f);s.start(0,.1+Math.random()*17)}).catch(()=>{});return g}
+function rainSound(){if(!ac)return;const v=on&&outdoors()?wx.rain*.7:0;if(!rainG){if(!v)return;rainG=rainBus(ac)}rainG.gain.setTargetAtTime(v,ac.currentTime,v?.7:.35)}
 function plan(){rainSound();while(nextBar<ac.currentTime+1.5){playBar(ac,out,bar++,nextBar);nextBar+=BAR}}
 function music(v){on=v;$('sound').textContent=v?'🔊':'🔇';$('sound').title=v?'소리 끄기':'소리 켜기';$('sound').setAttribute('aria-label',$('sound').title);
  if(v){if(!ac){ac=new AudioContext();out=chain0(ac);nextBar=ac.currentTime+.15}ac.resume();if(nextBar<ac.currentTime)nextBar=ac.currentTime+.1;clearInterval(timer);timer=setInterval(plan,400);plan()}
@@ -609,7 +608,7 @@ let down={},raw=[];const sampleDown={};
 const recount=()=>drawGifts(total(raw));
 const total=(list)=>{raw=list;const c={flower:0,candle:0,items:{},first:{},guard:{},spots:[]};for(const v of list){for(const k of['flower','candle'])c[k]+=clamp(Number(v[k])||0,0,999);if(Array.isArray(v.spots))c.spots.push(...v.spots.filter(okSpot).slice(-12));for(const i in v.items||{}){const t=Number(v.items[i])||0;if(t>(down[i]||0)){c.items[i]=(c.items[i]||0)+1;c.first[i]=Math.min(c.first[i]??1e15,t);if(v.who&&v.who===cur.by)c.guard[i]=true}}}return c};
 const SAMPLE={id:'sample',name:'보리',kind:'dog',color:'cream',from:'2012-04-05',to:'2026-11-20',line:'산책이라는 말을 제일 잘 알아듣던 아이',place:'in',sample:true};
-const sampleL=[['보리야, 거기서는 목줄 없이 실컷 뛰어.','cream'],['네가 좋아하던 공원 벤치에 오늘도 앉았다 왔어.','sky'],['현관문 소리만 나면 네가 뛰어올 것 같아.','pink'],['고구마 삶을 때마다 네 생각이 나.','green'],['우리 가족이 되어 줘서 고마워.','white']].map(([text,color],i)=>({id:'s'+i,nick:'예시',text,color,at:0}));
+const sampleL=[['보리야, 거기서는 목줄 없이 실컷 뛰어.','cream'],['네가 좋아하던 공원 벤치에 오늘도 앉았다 왔어.','sky'],['현관문 소리만 나면 네가 뛰어올 것 같아.','pink'],['고구마 삶을 때마다 네 생각이 나.','green'],['우리 가족이 되어 줘서 고마워.','white']].map(([text,color],i)=>({id:'s'+i,nick:['산책 친구','옆집 이모','누나','동네 형','엄마'][i],text,color,at:0}));
 /* 서버에 연결되어 있고 예시 빈소가 아닐 때 */
 const cloud=()=>!!api&&!cur.sample;
 function applyState(s,p=cur){if(cur!==p||zone!=='room')return;const c={flower:s.flower,candle:s.candle,items:{},first:{},guard:{},mine:{},spots:(s.spots||[]).filter(okSpot)};for(const i of s.items){c.items[i.item]=i.count;c.first[i.item]=i.first;if(i.guarded)c.guard[i.item]=true;if(i.mine)c.mine[i.item]=true}drawGifts(c)}
@@ -631,15 +630,15 @@ const store={
  async put(col,id,v){if(api){if(col==='items')await api.saveItem(id,v);else if(col==='animals')await api.saveAnimal(id,v);else if(v.status==='wait')await api.request(v);else await api.answer(id,v.status);return}const k=col==='items'?'items':col==='animals'?'zoo':'reqs';loc[k]=[{id,...v},...loc[k].filter(x=>x.id!==id)];if(!keep()){loc[k].shift();throw{code:'full'}}given=loc.items;reqs=loc.reqs;zoo=loc.zoo;drawAll();if(k==='zoo')zooChanged()},
  async drop(col,id){if(api)return col==='animals'?api.removeAnimal(id):api.removeItem(id);if(col==='animals'){zoo=loc.zoo=loc.zoo.filter(x=>x.id!==id);keep();zooChanged();return}loc.items=loc.items.filter(x=>x.id!==id);keep();given=loc.items;drawAll()},
  async setTime(v){if(api)await api.setTime(v);else save('petfun.shift',v)},
- async setGuards(p,guards){if(api)return api.setGuards(p.id,guards);const q=loc.pets.find(x=>x.id===p.id);if(q){q.guards=guards;keep()}},
- async setKind(p,kind,color){if(api)return api.setKind(p.id,kind,color);const q=loc.pets.find(x=>x.id===p.id);if(q){q.kind=kind;q.color=color;keep()}},
+ async setGuards(p,guards){if(p.sample)return;if(api)return api.setGuards(p.id,guards);const q=loc.pets.find(x=>x.id===p.id);if(q){q.guards=guards;keep()}},
+ async setKind(p,kind,color){if(p.sample)return;if(api)return api.setKind(p.id,kind,color);const q=loc.pets.find(x=>x.id===p.id);if(q){q.kind=kind;q.color=color;keep()}},
  /* no가 없으면 서버가 가장 앞의 빈자리를 준다 */
  async move(p,pl,no){if(api)no=await api.move(p.id,pl,no);else{no??=freeNo(pl);const q=loc.pets.find(x=>x.id===p.id);q.place=pl;q.no=no;keep()}const q=pets.find(x=>x.id===p.id);if(q){q.place=pl;q.no=no}},
  async letter(l){if(cloud()){const p=cur;await api.addLetter(p.id,l);room?.tell();await readLetters(p);return}const id=newId();if(cur.sample){sampleL.unshift({id,...l});drawLetters(sampleL);return}loc.letters.unshift({id,pet:cur.id,...l});keep();drawLetters(loc.letters.filter(x=>x.pet===cur.id))},
  async addThing(p,v,c){if(cloud()){const it=await api.addThing(newId(),p.id,v.name,c);room?.tell();return it}const it={id:newId(),...v};it.data=c.toDataURL('image/jpeg',.7);if(p.sample)sampleT.unshift(it);else{loc.things.unshift(it);if(!keep()){loc.things.shift();throw{code:'full'}}}return it},
  async dropThing(i){if(cloud()){await api.removeThing(i);room?.tell()}else{if(sampleT.includes(i))sampleT.splice(sampleT.indexOf(i),1);else{loc.things=loc.things.filter(x=>x.id!==i.id);keep()}}},
  async unletter(n){if(cloud()){const p=cur;await api.removeLetter(n.id);room?.tell();await readLetters(p)}else if(cur.sample){sampleL.splice(sampleL.indexOf(n),1);drawLetters(sampleL)}else{loc.letters=loc.letters.filter(x=>x!==n);keep();drawLetters(loc.letters.filter(x=>x.pet===cur.id))}},
- async setPhoto(p,c){if(api){p.photo=await api.setPhoto(p,c);return}const q=loc.pets.find(x=>x.id===p.id),was=q.data;q.data=c.toDataURL('image/jpeg',.8);if(!keep()){q.data=was;throw{code:'full'}}p.data=q.data}
+ async setPhoto(p,c){if(p.sample){p.data=c.toDataURL('image/jpeg',.8);return}if(api){p.photo=await api.setPhoto(p,c);return}const q=loc.pets.find(x=>x.id===p.id),was=q.data;q.data=c.toDataURL('image/jpeg',.8);if(!keep()){q.data=was;throw{code:'full'}}p.data=q.data}
 };
 const readThings=async p=>{const l=await api.things(p.id);if(cur===p&&zone==='room')things=l};
 const readLetters=async p=>{const l=await api.letters(p.id);if(cur===p&&zone==='room')drawLetters(l)};
@@ -666,10 +665,10 @@ const fieldCap=()=>Math.max(FBASE,Math.ceil((Math.max(0,...rooms.out.keys())+1)/
 function number(){pets.sort((a,b)=>(a.at||0)-(b.at||0)||(a.id<b.id?-1:1));rooms={in:new Map(),out:new Map()};SAMPLE.room=0;const rest=[];for(const p of pets){const m=rooms[placeOf(p)];if(Number.isInteger(p.no)&&p.no>0&&p.no<=(placeOf(p)==='in'?INMAX:9999)&&!m.has(p.no)){m.set(p.no,p);p.room=p.no}else rest.push(p)}for(const p of rest){const n=freeNo(placeOf(p));p.room=n;if(n)rooms[placeOf(p)].set(n,p)}}
 const inName=n=>`${Math.ceil(n/PER)}${String((n-1)%PER+1).padStart(2,'0')}호`;
 const spotName=(pl,n)=>!n?'자리 배정 전':pl==='in'?inName(n):`야외 ${n}번`;
-const roomName=p=>p.sample?'예시 빈소':spotName(placeOf(p),p.room);
+const roomName=p=>p.sample?'':spotName(placeOf(p),p.room);
 const faceOf=p=>{const f=el('span',{className:'face'}),u=photoUrl(p);f.style.backgroundImage=`url("${u||(p.thumb??=picture(p).toDataURL('image/jpeg',.8))}")`;return f};
 function drawPets(){number();drawRoster();const my=pets.filter(isMine),others=pets.filter(p=>!isMine(p));$('allNote').textContent=api?`빈소 ${pets.length}곳이 있습니다. 고르면 바로 들어갑니다.`:settled?'지금은 이 기기에만 저장됩니다.':'등록된 아이들을 불러오는 중입니다.';
- const row=p=>{const b=el('button',{},faceOf(p),el('span',{},el('strong',{textContent:p.name}),el('small',{textContent:[roomName(p),kindName(p.kind)].join(' · ')}),el('small',{textContent:span(p)})));b.setAttribute('aria-current',zone==='room'&&cur?.id===p.id);b.onclick=()=>{show();tryVisit(p)};return el('li',{},b)};
+ const row=p=>{const b=el('button',{},faceOf(p),el('span',{},el('strong',{textContent:p.name}),el('small',{textContent:[roomName(p),kindName(p.kind)].filter(Boolean).join(' · ')}),el('small',{textContent:span(p)})));b.setAttribute('aria-current',zone==='room'&&cur?.id===p.id);b.onclick=()=>{show();tryVisit(p)};return el('li',{},b)};
  $('pets').replaceChildren(...(my.length?[el('li',{},el('h3',{textContent:'내 반려동물'})),...my.map(row)]:[]),el('li',{},el('h3',{textContent:'다른 반려동물'})),...others.map(row),row(SAMPLE));drawHall()}
 /* 문패와 사진. 복도와 바깥 정원이 같은 그림을 쓴다 */
 let hallNo=0,fieldRow=-1;
@@ -683,12 +682,12 @@ function guardBox(id){const box=$(id),list=el('div',{className:'names'}),more=el
  more.onclick=()=>add('',true);box.replaceChildren(list,el('div',{},more));const set=l=>{list.replaceChildren();(l.length?l:['']).forEach(v=>add(v))};set([]);return{set,get:()=>guardsOf({guards:[...list.querySelectorAll('input')].map(i=>i.value)})}}
 const guardF=guardBox('f-guards'),guardC=guardBox('c-guards');
 $('c-ggo').onclick=async()=>{const p=mp,g=guardC.get(),b=$('c-ggo');b.disabled=true;try{await store.setGuards(p,g);for(const o of copies(p))o.guards=g;if(mp===p)guardC.set(g);drawGuards();drawPets();say(g.length?'보호자 이름을 저장했습니다':'보호자 이름을 비웠습니다')}catch(x){say(why(x),6000)}b.disabled=false};
-const petKey=q=>[guardsOf(q),q.id,q.name,q.photo,q.data?.length,q.from,q.to,isMine(q)].join('|');
+const petKey=q=>[guardsOf(q),q.id,q.name,q.kind,q.color,q.photo,q.data?.length,q.from,q.to,isMine(q)].join('|');
 const floorCount=f=>[...rooms.in.keys()].filter(n=>Math.ceil(n/PER)===f+1).length;
 function drawHall(){hallNo=clamp(hallNo,0,FLOORS-1);UPPER.visible=hallNo>0;EXIT.visible=hallNo===0;
  if(liftM.f!==hallNo){liftM.f=hallNo;liftM.map?.dispose();liftM.map=paint(256,124,(g,w,h)=>{g.fillStyle='#22201f';g.fillRect(0,0,w,h);g.fillStyle='#ffc46b';g.font='700 78px "Gowun Dodum",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(`${hallNo+1}층`,w/2,h/2+4)});liftM.needsUpdate=true}
  slots.forEach((d,i)=>{const ex=i===PER;d.no=ex?0:hallNo*PER+i+1;d.g.visible=!ex||hallNo===0;const p=ex?SAMPLE:rooms.in.get(d.no),q=p&&p.id!==hidden?p:null;d.pet=q;const key=(q?petKey(q):'x')+d.no;if(d.key===key)return;d.key=key;
-  d.bm.map?.dispose();d.bm.map=paint(512,192,(g,w,h)=>{g.fillStyle=q?'#fff6e2':'#d8cfbf';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle=q?'#3b2519':'#7d7263';g.font='34px "Gowun Dodum",sans-serif';g.fillText(d.no?inName(d.no):'예시',w/2,42);g.font='700 74px "Gowun Batang",serif';g.fillText(q?q.name:'비어 있음',w/2,120,470)});d.bm.needsUpdate=true;
+  d.bm.map?.dispose();d.bm.map=paint(512,192,(g,w,h)=>{g.fillStyle=q?'#fff6e2':'#d8cfbf';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle=q?'#3b2519':'#7d7263';g.font='34px "Gowun Dodum",sans-serif';if(d.no)g.fillText(inName(d.no),w/2,42);g.font='700 74px "Gowun Batang",serif';g.fillText(q?q.name:'비어 있음',w/2,d.no?120:98,470)});d.bm.needsUpdate=true;
   d.ez.visible=d.fl.visible=!!q;d.leaf.forEach(l=>l.children[1].material.emissiveIntensity=q?.45:0);if(q)setPlate(d,key,q,1)});
  $('floorList').replaceChildren(...Array.from({length:FLOORS},(_,k)=>{const f=FLOORS-1-k,b=el('button',{type:'button',onclick:()=>{show();fade(()=>{hallNo=f;toHall()})}},el('span',{textContent:`${f+1}층`}),el('span',{textContent:floorCount(f)>=PER?'꽉 참':`${floorCount(f)} / ${PER}`}));b.setAttribute('aria-current',zone==='hall'&&f===hallNo);return b}),el('button',{type:'button',onclick:()=>{show();fade(()=>toField())}},el('span',{textContent:'바깥 정원 (야외 빈소)'}),el('span',{textContent:`${rooms.out.size} / ${fieldCap()}`})));
  liftSay();if(zone==='hall')$('line').textContent=`${hallNo+1}층 · 빈소 ${floorCount(hallNo)}곳`;
@@ -736,7 +735,7 @@ let mp=null,mpList=false;
 const mpHere=p=>zone==='room'&&cur?.id===p.id,copies=p=>new Set([p,mpHere(p)?cur:p,pets.find(x=>x.id===p.id)||p]);
 const mpDone=()=>mpList?openRoster():show();
 const swapText=p=>$('swap').textContent=placeOf(p)==='in'?'야외로 바꾸기':'실내로 바꾸기';
-function manage(p,list=false){mp=p;mpList=list;$('mpTitle').textContent=p.sample?'예시 빈소 관리':`${p.name}의 빈소 관리`;$('mpClose').textContent=list?'목록으로':'닫기';swapText(p);$('own').hidden=!!p.sample;$('del').textContent='이 아이의 등록 지우기';$('del').disabled=false;delete $('del').dataset.sure;$('c-want').value='';$('keyBox').hidden=!api||!!p.sample;$('keyNew').textContent='새 번호로 바꾸기';delete $('keyNew').dataset.sure;drawKind();guardC.set(guardsOf(p));cropC.clear();show('manage');$('manage').scrollTop=0}
+function manage(p,list=false){mp=p;mpList=list;$('mpTitle').textContent=`${p.name}의 빈소 관리`;$('delBox').hidden=!!p.sample;$('mpNote').hidden=!p.sample;$('mpClose').textContent=list?'목록으로':'닫기';swapText(p);$('del').textContent='이 아이의 등록 지우기';$('del').disabled=false;delete $('del').dataset.sure;$('c-want').value='';$('keyBox').hidden=!api||!!p.sample;$('keyNew').textContent='새 번호로 바꾸기';delete $('keyNew').dataset.sure;drawKind();guardC.set(guardsOf(p));cropC.clear();show('manage');$('manage').scrollTop=0}
 /* ---------- 보호자 번호: 계정 없이 다른 기기에서도 보호자가 된다 ---------- */
 let keyTxt='';
 async function showKey(p,renew){const c=await api.petCode(p.id,renew);keyTxt=c.slice(0,5)+'-'+c.slice(5);$('keyFor').textContent=`${p.name}의 보호자 번호입니다.`;$('keyNo').textContent=keyTxt;$('keyCopy').textContent='번호 복사하기';show('key')}
@@ -752,7 +751,7 @@ $('f-kind').onchange=()=>{const o=$('f-kind').value==='other';$('f-wl').hidden=$
 $('c-kind').onchange=()=>{const o=$('c-kind').value==='other';$('c-wl').hidden=!o;$('c-kgo').textContent=o?'관리자에게 신청하기':'이 모습으로 바꾸기'};
 const askAnimal=(name,p)=>store.put('requests',newId(),{name,cat:'animal',note:'',pet:p.id,petName:p.name,by:api?uid:sess,status:'wait',at:Date.now()});
 let cColor='cream';
-function drawKind(){if(!mp||mp.sample)return;fillKinds();$('c-kind').value=isKind(mp.kind)||zoo.some(z=>z.id===mp.kind)?mp.kind:'star';$('c-kind').onchange();cColor=mp.color;drawCC();drawAnReq()}
+function drawKind(){if(!mp)return;fillKinds();if(mp.sample)$('c-kind').querySelector('[value=other]').remove();$('c-kind').value=isKind(mp.kind)||zoo.some(z=>z.id===mp.kind)?mp.kind:'star';$('c-kind').onchange();cColor=mp.color;drawCC();drawAnReq()}
 function drawCC(){$('c-colors').replaceChildren(...Object.entries(COL).map(([k,c])=>{const b=el('button',{type:'button',title:CNAME[k],onclick:()=>{cColor=k;drawCC()}});b.style.background=c;b.setAttribute('aria-label',CNAME[k]);b.setAttribute('aria-pressed',k===cColor);return b}))}
 function drawAnReq(){if(!mp)return;$('anReq').replaceChildren(...reqs.filter(q=>q.cat==='animal'&&q.pet===mp.id).slice(0,5).map(q=>el('li',{},String(q.name),el('small',{textContent:q.status==='done'?'준비되었습니다. 새벽에 만날 수 있습니다':ST[q.status]||ST.wait}))))}
 $('c-kgo').onclick=async()=>{const p=mp,k=$('c-kind').value,b=$('c-kgo');b.disabled=true;try{if(k==='other'){const w=$('c-want').value.trim();if(!w){say('어떤 동물인지 적어 주세요');$('c-want').focus();b.disabled=false;return}await askAnimal(w,p);$('c-want').value='';say(`${w}${josa(w,'을','를')} 신청했습니다`)}else{await store.setKind(p,k,cColor);const c=cColor;for(const o of copies(p)){o.kind=k;o.color=c;delete o.thumb}if(mpHere(p)){setFace(cur);$('dates').textContent=[roomName(cur),kindName(cur.kind),span(cur)].filter(Boolean).join(' · ')}drawPets();say(`${p.name}의 모습을 바꾸었습니다`)}}catch(x){say(why(x),6000)}b.disabled=false};
@@ -812,7 +811,7 @@ function enter(d){if(d.pet&&!busy&&zone!=='room'&&isFull(d.pet)){narrateFull();r
 $('enter').onclick=()=>near&&enter(near);$('leave').onclick=()=>{const p=cur;show();fade(()=>leaveTo(p))};
 
 function visit(p){if($('say').classList.contains('gray'))$('say').style.opacity=0;cur=p;inAt=Date.now();inT=performance.now();setZone('room');if(location.hash.slice(1)!==p.id)try{history.replaceState(null,'','#'+p.id)}catch{location.hash=p.id}
- $('title').textContent=p.name+(p.sample?' (예시)':'');$('dates').textContent=[roomName(p),kindName(p.kind),span(p)].filter(Boolean).join(' · ');$('line').textContent=p.line||'';drawGuards();$('bookTitle').textContent=`${p.name}에게 전하는 말`;
+ $('title').textContent=p.name;$('dates').textContent=[roomName(p),kindName(p.kind),span(p)].filter(Boolean).join(' · ');$('line').textContent=p.line||'';drawGuards();$('bookTitle').textContent=`${p.name}에게 전하는 말`;
  signM.map?.dispose();signM.map=paint(640,168,(g,w,h)=>{g.fillStyle='#fff8ec';g.fillRect(0,0,w,h);g.fillStyle='#22363a';g.textAlign='center';g.textBaseline='middle';g.font='700 78px "Gowun Batang",serif';g.fillText(p.name,w/2,span(p)?64:88,600);g.font='30px "Gowun Dodum",sans-serif';g.fillText(span(p),w/2,136,600)});signM.needsUpdate=true;
  if(me){me.stop();me.g.position.set(0,0,1.7);me.g.rotation.y=N}venue(p);shelfKey='';
  setFace(p);

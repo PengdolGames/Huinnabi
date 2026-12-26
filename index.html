@@ -201,6 +201,7 @@
 </aside>
 <aside id="manage" hidden aria-label="빈소 관리">
   <div class="top"><h2 id="mpTitle">빈소 관리</h2><button id="mpClose">닫기</button></div>
+  <p class="note" id="mpNote" hidden>누구나 둘러보는 빈소라서, 여기서 바꾼 것은 내 화면에서만 바뀌고 새로고침하면 처음으로 돌아갑니다.</p>
   <h3>빈소 장소</h3><button class="quiet" id="swap"></button>
   <div id="own" style="display:grid;gap:12px"><h3>동물 종류와 색</h3>
   <label>종류<select id="c-kind"></select></label>
@@ -211,7 +212,7 @@
   <h3>보호자 이름</h3><p class="note">6명까지 적을 수 있고, 빈소와 문패에 함께 보입니다.</p><div class="names" id="c-guards"></div><div><button class="go" id="c-ggo">보호자 이름 저장</button></div>
   <div id="keyBox" hidden><h3>보호자 번호</h3><p class="note" style="margin:4px 0 8px">다른 기기에서도 이 빈소를 관리할 때 씁니다.</p><div class="row" style="margin:0"><button class="go" id="keyShow">번호 보기</button><button class="quiet" id="keyNew">새 번호로 바꾸기</button></div></div>
   <h3>액자 사진</h3><div class="crop"><canvas id="c-crop" width="480" height="616" role="img" aria-label="액자에 들어갈 사진 미리보기"></canvas><div><label class="btn">새 사진 고르기<input id="c-photo" type="file" accept="image/*"></label><p class="note" id="c-tip">사진을 올리면 빈소의 액자에 걸립니다. 올리지 않으면 그림이 대신 들어갑니다.</p><label id="c-zl" hidden>크기<input id="c-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div></div><div class="row"><button class="go" id="c-save" disabled>이 사진으로 바꾸기</button></div>
-  <h3>등록 지우기</h3><p class="note">빈소와 함께 게시판의 쪽지도 모두 지워집니다.</p><div class="row"><button class="quiet" id="del">이 아이의 등록 지우기</button></div></div>
+  <div id="delBox"><h3>등록 지우기</h3><p class="note">빈소와 함께 게시판의 쪽지도 모두 지워집니다.</p><div class="row"><button class="quiet" id="del">이 아이의 등록 지우기</button></div></div></div>
 </aside>
 <script type="module" src="/src/main.js"></script>
 </body>

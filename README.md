@@ -83,3 +83,7 @@ insert into public.admins select id from auth.users where email = '내 이메일
 - `supabase/dev-lock.sql` 개발 서버를 관리자 전용으로 잠그기
 - `scripts/db.mjs` 서버별로 마이그레이션 올리기
 - `tests/` 권한 테스트와 체험 서버
+
+## 소리
+
+음악은 코드로 만듭니다. 빗소리(`src/rain.mp3`)는 [Noisekun](https://github.com/mateusfg7/Noisekun)에 CC0로 실린 SFX Producer의 Drops와 Rain을 섞어 이어지게 편집했습니다.
