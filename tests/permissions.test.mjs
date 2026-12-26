@@ -98,3 +98,7 @@ test('액자: 남의 사진을 걸 수 없고, 번호로 이어진 보호자는 
   const f=w=>`${w.id}/22222222-2222-4222-8222-222222222222.jpg`,p=await add(visitor,'사진'),up=w=>q(w,`insert into storage.objects(bucket_id,name) values('photos',$1)`,[f(w)]),hang=(w,n)=>q(w,'update pets set photo=$2 where id=$1 returning id',[p.id,n]),rm=(w,n)=>q(w,'delete from storage.objects where name=$1 returning id',[n]).then(r=>r.length);
   await up(visitor);await up(owner);await no(hang(visitor,f(owner)),/denied/);assert.equal((await hang(visitor,f(visitor))).length,1);assert.equal(await rm(visitor2,f(visitor)),0);
   const c=(await q(visitor,'select pet_code($1) c',[p.id]))[0].c;await q(visitor2,'select claim_pet($1)',[c]);assert.equal(await rm(visitor2,f(owner)),0);assert.equal(await rm(visitor2,f(visitor)),1)});
+test('사진 정리: 보호자는 자기 빈소에 걸린 남의 물품 사진도 지울 수 있고, 다른 빈소 것은 못 지운다',async()=>{
+  const f=(w,k)=>`${w.id}/3333333${k}-3333-4333-8333-333333333333.jpg`,p=await add(visitor,'정리'),o=await add(other,'다른'),up=(w,k)=>q(w,`insert into storage.objects(bucket_id,name) values('photos',$1)`,[f(w,k)]),rm=(w,n)=>q(w,'delete from storage.objects where name=$1 returning id',[n]).then(r=>r.length);
+  for(const [k,pt] of[[1,p],[2,o]]){await up(visitor2,k);await q(visitor2,`insert into items(id,name,cat,shape,color,photo,pet_id,maker) values($1,'우비','x','y','z',$2,$3,$4)`,['c'+k,f(visitor2,k),pt.id,visitor2.id])}
+  await up(visitor2,3);assert.equal(await rm(visitor,f(visitor2,3)),0);assert.equal(await rm(visitor,f(visitor2,2)),0);assert.equal(await rm(visitor,f(visitor2,1)),1)});

@@ -774,7 +774,7 @@ function drawLetters(ls){const who=api?uid:sess;$('list').replaceChildren(...ls.
   if(n.by===who||!cur.sample&&mayManage(cur)){const b=document.createElement('button');b.textContent='쪽지 떼기';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 떼어집니다';return}b.disabled=true;try{await store.unletter(n);say('쪽지를 떼었습니다')}catch(x){say(why(x));b.disabled=false}};l.append(b)}return l}));
  drawBoard(ls,cur.name)}
 let atBoard=false;
-const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
+const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key','privacy'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
 let turn=0;
 function setFace(p){const n=++turn,put=i=>{if(n!==turn)return;face.map?.dispose();face.map=photoTex(i);face.needsUpdate=true};put(picture(p));photoOf(p,put)}
 let busy=false,near=null;
@@ -875,7 +875,7 @@ $('m-shape').onchange=unphoto;$('m-colors').onchange=preview;$('m-emoji').oninpu
 $('mkForm').onsubmit=async e=>{e.preventDefault();const name=$('m-name').value.trim();if(!name)return;const b=e.submitter;if(b)b.disabled=true;try{const o=$('m-pet').selectedOptions[0],it={name,cat:catKey($('m-cat').value.trim())||'기타',...mk(),pet:o.value,at:editing?.at||Date.now()};if(it.shape==='emoji'&&!it.emoji&&!mPhoto&&!(editing&&photoUrl(editing))){say('이모지를 하나 넣어 주세요');$('m-emoji').focus();if(b)b.disabled=false;return}if(o.value)it.petName=(making||editing)?.petName||cur.name;if(editing?.photo)it.photo=editing.photo;if(editing?.data)it.data=editing.data;
   if(mPhoto){if(api)try{it.photo=await api.upload(mPhoto)}catch{throw{code:'photo'}}else it.data=mPhoto.toDataURL('image/jpeg',.7)}
   const fixed=!!editing;await store.put('items',editing?.id||newId(),it);if(making){const {id,...v}=making;await store.put('requests',id,{...v,status:'done'})}formFor({});say(fixed?`${name}${josa(name,'을','를')} 고쳤습니다`:`${name}${josa(name,'을','를')} 제공합니다`)}catch(x){say(x?.code==='photo'?'사진을 올릴 수 없습니다. 모양을 골라 주세요':why(x),6000)}if(b)b.disabled=false};
-const drawLogin=()=>{const need=!!api&&!api.member;$('loginBox').hidden=!need;$('claim').hidden=!api;$('openLogin').hidden=!api;$('openLogin').textContent=need?'관리자 로그인':'로그인 정보';$('kakao').hidden=!api?.kakao;$('whoami').hidden=!api?.member;if(api?.member)$('whoami').replaceChildren(`${api.email||'카카오 계정'}로 로그인했습니다. `,el('button',{type:'button',className:'quiet',textContent:'로그아웃',onclick:()=>api.logout()}))};
+const drawLogin=()=>{const need=!!api&&!api.member;$('loginBox').hidden=!need;$('claim').hidden=!api;$('openLogin').hidden=need||!api;$('kakao').hidden=!api?.kakao;$('whoami').hidden=!api?.member;if(api?.member)$('whoami').replaceChildren(`${api.email||'카카오 계정'}로 로그인했습니다. `,el('button',{type:'button',className:'quiet',textContent:'로그아웃',onclick:()=>api.logout()}))};
 /* 로그인: 메일로 코드를 받아 이 화면에 넣는다. 메일을 다른 기기에서 열어도 된다. 메일 앱에 다녀오는 사이 페이지가 새로 열려도 이어지게 주소를 잠깐 기억한다 */
 const LOGIN={get(){try{const v=JSON.parse(sessionStorage.getItem('petfun.login'));return v&&Date.now()-v.at<36e5?v:null}catch{return null}},set(v){try{v?sessionStorage.setItem('petfun.login',JSON.stringify(v)):sessionStorage.removeItem('petfun.login')}catch{}}};
 let mailTo='';
@@ -887,10 +887,16 @@ $('codeForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.d
 $('l-again').onclick=e=>sendCode(mailTo,e.currentTarget);
 $('l-other').onclick=()=>{mailTo='';LOGIN.set(null);drawCode();$('l-mail').focus()};
 mailTo=LOGIN.get()?.to||'';drawCode();
+/* 로그인 화면은 정해 둔 주소로만 연다. 여기에는 해시만 있다. 숨기는 것일 뿐이고, 권한은 서버가 계정으로 확인한다 */
+const DOOR=import.meta.env.VITE_ADMIN_DOOR||'';let knock=location.hash.slice(1);
+async function door(){const k=knock;knock='';if(!api||api.member)return;if(mailTo){drawLogin();show('login');return}if(!DOOR||k.length<8||k.length>80)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)))].map(b=>b.toString(16).padStart(2,'0')).join('');if(h!==DOOR)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}drawLogin();show('login')}
+addEventListener('hashchange',()=>{knock=location.hash.slice(1);door()});
+{const c=import.meta.env.VITE_CONTACT||'';$('pvAsk').hidden=!c;$('pvMail').textContent=c}
+let pvFrom=null;document.querySelectorAll('[data-privacy]').forEach(b=>b.onclick=()=>{pvFrom=b.closest('aside')?.id;show('privacy');$('privacy').scrollTop=0});
 $('kakao').onclick=()=>api.loginKakao().catch(()=>say('카카오 로그인을 열지 못했습니다'));
 fillKinds();
 $('openReg').onclick=()=>show('reg');$('openLogin').onclick=()=>{drawLogin();show('login')};$('openList').onclick=()=>{drawPets();show('all')};$('openManage').onclick=()=>manage(cur);$('mpClose').onclick=mpDone;
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>show());
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>show());$('privacy').querySelector('[data-close]').onclick=()=>show(pvFrom||undefined);
 $('f-colors').style.flexWrap='wrap';$('f-colors').innerHTML=Object.entries(CNAME).map(([k,n],i)=>`<label style="background:${COL[k]}" title="${n}"><input type="radio" name="color" value="${k}" aria-label="${n}" ${i===1?'checked':''}></label>`).join('');
 /* 액자 비율에 맞춰 사진 위치와 크기를 고르는 칸 */
 function cropper(p,changed){const c=$(p+'-crop'),g=c.getContext('2d'),z=$(p+'-zoom'),f=$(p+'-photo'),tip=$(p+'-tip').textContent;let img=null,ox=0,oy=0,last=null;
@@ -1000,6 +1006,6 @@ async function connect(){let b=null,down0=false;try{b=await connectBackend()}cat
  api=b;uid=b.uid;editor=b.editor;room=b.room;room.onPeers(syncPeers);room.onChanged(()=>{if(zone==='room'&&cloud())reload(cur)});sendMe(true);drawLogin();
  try{await Promise.all([b.watch('animals',l=>{zoo=l;zooChanged()}),b.watch('settings',setShift),b.watch('items',l=>{given=l.map(i=>({...i,petName:pets.find(p=>p.id===i.pet)?.name}));drawAll()}),b.watch('requests',l=>{reqs=l;drawReqs()}),
   b.watch('pets',l=>{pets=l;number();const now=zone==='room'&&pets.find(p=>p.id===cur?.id);if(now){const mv=now.place!==cur.place;cur.place=now.place;cur.no=now.no;cur.room=now.room;cur.guards=now.guards;drawGuards();if(mv)venue(cur)}if(now&&(now.kind!==cur.kind||now.color!==cur.color)){cur.kind=now.kind;cur.color=now.color;setFace(cur);$('dates').textContent=[roomName(cur),kindName(cur.kind),span(cur)].filter(Boolean).join(' · ')}if(now&&now.photo!==cur.photo){cur.photo=now.photo;setFace(cur)}drawPets()})])}catch{say('등록된 아이들을 불러오지 못했습니다. 새로고침해 주세요',9000)}
- settled=true;arrive();badLink();ready.ok()}
+ settled=true;arrive();badLink();ready.ok();door()}
 await Promise.race([Promise.all([document.fonts.load('700 40px "Gowun Batang"','보리이름에게전하는말예시빈소호실비어있음바깥정원흰나비추모관 0123456789~.'),document.fonts.load('46px "Gowun Dodum"','나0123456789 ~.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
 begin();

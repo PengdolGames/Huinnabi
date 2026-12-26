@@ -60,6 +60,10 @@ npm run db:prod
    | `VITE_SUPABASE_URL` | 개발용 주소 | 실제용 주소 |
    | `VITE_SUPABASE_ANON_KEY` | 개발용 anon 키 | 실제용 anon 키 |
 
+   실제용에는 두 가지를 더 넣습니다.
+   - `VITE_ADMIN_DOOR`: 관리자 로그인 화면을 여는 비밀 주소의 SHA-256. 주소는 `실제주소/#비밀말`이고, 비밀말은 길고 무작위여야 합니다. 저장소에는 비밀말도 해시도 적지 않습니다. `node -e "console.log(require('crypto').createHash('sha256').update('비밀말').digest('hex'))"`
+   - `VITE_CONTACT`: 개인정보 안내에 보일 문의 이메일. 비워 두면 문의 항목이 나오지 않습니다.
+
    값이 빠지거나 두 환경의 `VITE_STAGE`가 뒤바뀌면 배포가 멈춥니다.
 4. **Settings > Deployment Protection**에서 Vercel Authentication이 **Standard Protection**인지 확인합니다. 개발 서버는 잠기고 실제 서버는 공개됩니다.
 5. 두 가지를 다시 배포합니다. 개발 주소는 `develop` 배포 화면의 Domains에 `…-git-develop-….vercel.app` 모양으로 나옵니다.
@@ -91,6 +95,7 @@ npm run db:prod
      ```html
      <h2>흰나비 추모관</h2><p>로그인 코드: <strong style="font-size:24px">{{ .Token }}</strong></p><p>추모관 화면에 이 숫자를 넣어 주세요. 요청하지 않았다면 이 메일을 지우셔도 됩니다.</p>
      ```
-- **개인정보 처리방침(필수):** 사진과 이름을 받습니다.
+- **개인정보 안내(필수):** 화면에 들어 있습니다. 저장하는 것이나 맡기는 회사가 바뀌면 index.html의 안내도 고칩니다. `VITE_CONTACT`에 문의처를 꼭 넣으세요.
+- **받는 정보:** 사진과 이름을 받습니다.
 - **무료 요금제:** 일주일 동안 활동이 적으면 프로젝트가 멈춥니다. 실제용은 유료 요금제를 권합니다.
 - **봇 차단과 신고:** 아직 없습니다. README의 "공개 전에 할 일"을 보세요.

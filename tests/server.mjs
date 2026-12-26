@@ -1,5 +1,5 @@
 // 체험 서버(npm run demo): Supabase 계정 없이 실제 Postgres 권한 그대로 써 본다. 끄면 데이터는 사라진다
-import {createServer} from 'vite';import {makeDb} from './db.mjs';
+import {createServer} from 'vite';import {createHash} from 'node:crypto';import {makeDb} from './db.mjs';
 const db=await makeDb(),photos=new Map(),id=s=>'"'+s.replace(/"/g,'')+'"';
 const plugin={name:'pg',configureServer(s){s.middlewares.use(async(q,res,next)=>{
  if(q.url.startsWith('/__photo/')){const p=photos.get(q.url.slice(9));res.statusCode=p?200:404;res.setHeader('content-type','image/jpeg');return res.end(p)}
@@ -17,6 +17,6 @@ const plugin={name:'pg',configureServer(s){s.middlewares.use(async(q,res,next)=>
   return(await tx.query(sql,p)).rows})}}catch(e){out={data:null,error:{message:e.message,code:e.code}}}
  res.setHeader('content-type','application/json');res.end(JSON.stringify(out).replace(/T00:00:00\.000Z"/g,'"'))})}};
 if(process.argv[2]==='dev'){process.env.VITE_STAGE='dev';await db.exec('create role authenticator;create role service_role');}else process.env.VITE_STAGE='prod';
-process.env.VITE_SUPABASE_URL='http://test';process.env.VITE_SUPABASE_ANON_KEY='test';
+process.env.VITE_SUPABASE_URL='http://test';process.env.VITE_SUPABASE_ANON_KEY='test';process.env.VITE_ADMIN_DOOR=createHash('sha256').update('demo-admin').digest('hex');
 const s=await createServer({root:new URL('..',import.meta.url).pathname,plugins:[plugin],server:{port:5199,strictPort:true},resolve:{alias:{'@supabase/supabase-js':new URL('./fake-supabase.js',import.meta.url).pathname}},logLevel:'error'});
 await s.listen();console.log('체험 서버: http://localhost:5199');

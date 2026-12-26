@@ -87,7 +87,11 @@ export async function connect() {
       } catch (e) { unlinkPhoto(photo); throw e; }
     },
     // 다른 기기에서 올린 액자 사진은 빈소에 걸려 있는 동안만 지울 수 있어서, 사진을 먼저 지운다
-    async removePet(p) { await dropPhoto(p); await touch(sb.from('pets').delete().eq('id', p.id)); refresh('pets'); },
+    async removePet(p) {
+      const l = await run(sb.from('items').select('*').eq('custom', true).eq('pet_id', p.id)).catch(() => []);
+      for (const i of l) await dropPhoto(i);
+      await dropPhoto(p); await touch(sb.from('pets').delete().eq('id', p.id)); refresh('pets');
+    },
     petCode: (id, renew = false) => run(sb.rpc('pet_code', {p_pet: id, p_new: renew})),
     async claim(code) { const id = await run(sb.rpc('claim_pet', {p_code: code})); if (!id) throw {code: 'bad_key'}; mine.add(id); refresh('pets'); return id; },
     async move(id, place, no) { const n = await run(sb.rpc('move_pet', {p_pet: id, p_place: place, p_no: no ?? null})); refresh('pets'); return n; },
@@ -119,7 +123,7 @@ export async function connect() {
       try { return toItem((await run(sb.from('items').insert({id, name, cat: '직접 입력', shape: 'bowl', color: 'cream', photo, pet_id: pet, maker: uid}).select('*')))[0]); }
       catch (e) { unlinkPhoto(photo); throw e; }
     },
-    async removeThing(i) { await touch(sb.from('items').delete().eq('id', i.id)); if (i.by === uid || editor) unlinkPhoto(i.photo); },
+    async removeThing(i) { await dropPhoto(i); await touch(sb.from('items').delete().eq('id', i.id)); },
     async setTime(v) { await run(sb.from('settings').upsert({id: 'time', value: v})); refresh('settings'); },
     async saveAnimal(id, v) { await run(sb.from('animals').upsert({id, name: v.name, base: v.base, size: v.size, emoji: v.emoji || null})); refresh('animals'); },
     async removeAnimal(id) { await touch(sb.from('animals').delete().eq('id', id)); refresh('animals'); },
