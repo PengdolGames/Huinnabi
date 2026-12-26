@@ -6,7 +6,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), clamp=T.MathUtils.clamp, N=Math.PI;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 /* 안내 문구는 버튼 줄 바로 위에 둔다 */
-const liftSay=()=>{const n=document.querySelector('nav');if($('gate'))return;$('say').style.bottom=n.offsetHeight+26+'px'};
+const liftSay=()=>{const n=document.querySelector('nav');if($('gate'))return;$('say').style.bottom=$('stick').style.bottom=n.offsetHeight+26+'px'};
 const say=(s,ms=4500)=>{const e=$('say');e.classList.remove('gray');e.textContent=s;e.style.opacity=1;liftSay();clearTimeout(say.t);say.t=setTimeout(()=>e.style.opacity=0,ms)};
 
 /* ---------- 장면과 조명 ---------- */
@@ -937,6 +937,13 @@ const dir={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],Arr
 addEventListener('keydown',e=>{if(e.key==='Escape')show();if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(zone!=='room'&&e.code==='KeyE'&&near)enter(near);if(zone==='room'&&e.code==='KeyE'&&byBoard&&!atBoard)toBoard();if(dir[e.code]){keys.add(e.code);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 const ring=mesh(new T.RingGeometry(.2,.27,32),new T.MeshBasicMaterial({color:'#fff',transparent:true}),0,.08,0,S,false);ring.rotation.x=-N/2;ring.visible=false;
+/* 손가락으로 걷는 동그라미. 멀리 밀수록 빨라지고, 옆으로 밀면 시점도 천천히 따라 돌아서 엄지 하나로 다닐 수 있다 */
+const JOY={x:0,z:0,m:0,id:null};
+{const st=$('stick'),kn=st.firstElementChild,R0=44,touchy=()=>{if(document.body.classList.contains('touch'))return;document.body.classList.add('touch');liftSay();if($('say').textContent.includes('WASD'))$('say').textContent='왼쪽 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다. 문을 누르면 들어갑니다'},
+ mv=e=>{const b=st.getBoundingClientRect(),dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2,l=Math.hypot(dx,dy),k=Math.min(1,R0/(l||1));kn.style.transform=`translate(${dx*k}px,${dy*k}px)`;const m=Math.min(1,l/R0);if(m<.16){JOY.x=JOY.z=JOY.m=0;return}JOY.x=dx/l;JOY.z=dy/l;JOY.m=m},
+ up=e=>{if(e&&e.pointerId!==JOY.id)return;JOY.id=null;JOY.x=JOY.z=JOY.m=0;kn.style.transform=''};
+ st.onpointerdown=e=>{e.preventDefault();if(JOY.id!==null)return;JOY.id=e.pointerId;st.setPointerCapture(e.pointerId);if(document.activeElement!==document.body)document.activeElement?.blur();mv(e)};st.onpointermove=e=>{if(e.pointerId===JOY.id)mv(e)};st.onpointerup=st.onpointercancel=st.onlostpointercapture=up;st.oncontextmenu=e=>e.preventDefault();addEventListener('blur',()=>up());
+ if(matchMedia('(pointer:coarse)').matches)touchy();addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchy()},true)}
 const ptr=new Map();let drag=0,pinch=0;const ray=new T.Raycaster(),gp=new T.Plane(new T.Vector3(0,1,0),0);
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?0:99;pinch=0};
 cv.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);drag+=Math.abs(dx)+Math.abs(dy);if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=clamp(zoom*pinch/d,.5,1.5);pinch=d}else if(drag>7){yaw-=dx*.006;pitch=clamp(pitch+dy*.004,.06,1.1)}};
@@ -958,7 +965,7 @@ function sendMe(force){if(!room||!me||!cur)return;const t=performance.now();if(!
 function syncPeers(){if(!room||!me||!cur)return;const seen=new Set();for(const p of room.peers()){const s=p.presence;if(p.sameTab||p.kind!=='viewer'||s.pet!==spotKey()||!Number.isFinite(s.x)||!Number.isFinite(s.z))continue;seen.add(p.peer);let a=peers.get(p.peer);const at={x:clamp(s.x,-20,20),z:clamp(s.z,-6000,8)};keepIn(at);const nm=String(s.nick||'방문자').slice(0,10);
    if(!a){a=new Person(nm,at.x,at.z,false,p.peer);a.n=s.n;a.sp=pace;peers.set(p.peer,a);if(peers.size>12)a.g.traverse(o=>{o.castShadow=false})}a.mine=!!uid&&s.u===uid;a.label(nm);a.dress(s.lk);
    if(s.n!==a.n){a.n=s.n;a.busy=Object.hasOwn(act,s.k)?performance.now()+({bow:8500,cry:9000,sit:1800,pat:7500,hug:7500}[s.k]||5500):0;if(a.busy)a.go(act[s.k](a,catalog().find(i=>i.id===s.it)),seated(a,s.k))}
-   else if(performance.now()>(a.busy||0)&&Math.hypot(a.g.position.x-at.x,a.g.position.z-at.z)>.12){const l=[{to:[at.x,at.z]}];if(a.pose.s>0||a.pose.k>0)a.go(l);else if(!a.reset)a.q=l}
+   else if(performance.now()>(a.busy||0)&&Math.hypot(a.g.position.x-at.x,a.g.position.z-at.z)>.12){const l=[{to:[at.x,at.z]}];a.sp=pace*(Math.hypot(a.g.position.x-at.x,a.g.position.z-at.z)>1.2?1.7:1);if(a.pose.s>0||a.pose.k>0)a.go(l);else if(!a.reset)a.q=l}
    else if(performance.now()>(a.busy||0)&&!a.q.length&&zone==='room'){if(s.sit===true&&a.pose.s<.5)a.q=[{face:toAltar(a)},{t:.8,s:1}];else if(!s.sit&&a.pose.s>.5)a.go([])}}
  for(const[k,a]of peers)if(!seen.has(k)){S.remove(a.g);peers.delete(k)}
  crowd();
@@ -968,16 +975,16 @@ function syncPeers(){if(!room||!me||!cur)return;const seen=new Set();for(const p
 let fb=0;const bp=new T.Vector3(),bl=new T.Vector3();
 const ZERO3=new T.Vector3(),setNear=b=>{if(hidden)b=null;if(b!==near||b&&$('enter').dataset.k!==b.pet.id){near=b;$('enter').hidden=!b;$('enter').textContent=b?`${b.pet.name}의 빈소 들어가기`:'';$('enter').dataset.k=b?.pet.id||''}};
 let t0=0,clock=0;const want=new T.Vector3();
-function tick(dt){clock+=dt;let x=0,z=0;for(const k of keys){x+=dir[k][0];z+=dir[k][1]}
+function tick(dt){clock+=dt;let x=0,z=0;for(const k of keys){x+=dir[k][0];z+=dir[k][1]}const joy=JOY.m;if(joy){x+=JOY.x;z+=JOY.z}
  if(busy)x=z=0;if((x||z)&&atBoard)show();if((x||z)&&(me.q.length||Object.values(me.pose).some(v=>v>0))&&!me.reset){me.stop();ring.visible=false}
- me.run(dt);if((x||z)&&!me.reset){const l=Math.hypot(x,z),c=Math.cos(yaw),s=Math.sin(yaw);x/=l;z/=l;me.move(x*c+z*s,z*c-x*s,dt)}me.draw(dt);sendMe();
+ me.run(dt);if((x||z)&&!me.reset){const l=Math.hypot(x,z),c=Math.cos(yaw),s=Math.sin(yaw);x/=l;z/=l;const sp=me.sp;if(joy){me.sp=pace*(joy>.92?1.5:.4+.65*joy);yaw-=x*joy*(zone==='hall'?.7:1)*dt}me.move(x*c+z*s,z*c-x*s,dt);me.sp=sp}me.draw(dt);sendMe();
  for(const a of peers.values())a.step(dt);
  /* 붐비면 가까운 사람의 이름만 보이고, 카메라와 나 사이를 막는 사람은 잠시 숨긴다 */
  {const many=peers.size>8,A=me.g.position,B=cam.position,vx=B.x-A.x,vz=B.z-A.z,L=vx*vx+vz*vz||1;for(const a of peers.values()){const Q=a.g.position,x=Q.x-A.x,z=Q.z-A.z,t=(x*vx+z*vz)/L;a.g.visible=!many||t<.12||Math.hypot(x-vx*t,z-vz*t)>.55+t*1.1;a.tag.visible=!many||Math.hypot(x,z)<1.7}}drawTears(dt);dawn(dt);
  if(ring.visible){ring.material.opacity-=dt*.9;if(ring.material.opacity<=0)ring.visible=false}
  if(!calm)[...candles,...spotC].forEach((g,i)=>{if(g.visible)g.f.scale.y=1.9+Math.sin(clock*9+i*2)*.3});
  motes.forEach(s=>{const u=s.userData,a=calm?u.o:clock*.35+u.o;s.position.set(u.x+Math.sin(a)*.7,1.1+Math.sin(a*1.7)*.7,u.z+Math.cos(a*.8)*.6);s.material.opacity=(.5+Math.sin(a*4)*.35)*(1-wx.cloud)});
- const P=me.g.position,tall=innerHeight>innerWidth,d=(zone==='hall'?(tall?6.6:5.3):tall?8.4:zone==='field'?7:6.4)*zoom;want.set(P.x*.8,zone!=='room'?1.45:tall?1.55:1.3,P.z-1.1*Math.cos(yaw));look.lerp(want,Math.min(1,dt*4));
+ const P=me.g.position,tall=innerHeight>innerWidth,d=(zone==='hall'?(tall?6.6:5.3):tall?8.4:zone==='field'?7:6.4)*zoom;{const tn=Math.min(1,(1-Math.cos(yaw))*1.5);want.set(P.x*(.8+.2*tn)-Math.sin(yaw)*.8*tn,zone!=='room'?1.45:tall?1.55:1.3,P.z-1.1*Math.cos(yaw))}look.lerp(want,Math.min(1,dt*(JOY.m?9:4)));
  if(pitch<.45&&(zone==='field'||zone==='room'&&OUT.visible)){skyUp+=(tod.d-skyUp)*Math.min(1,dt*1.5)}else skyUp+=(0-skyUp)*Math.min(1,dt*3);const pt=pitch-(pitch-.06)*skyUp*.8,lift=skyUp*.5;
  cam.position.set(look.x+Math.sin(yaw)*Math.cos(pt)*d,look.y+Math.sin(pt)*d,look.z+Math.cos(yaw)*Math.cos(pt)*d);if(zone==='room'){if(OUT.visible)weather(dt,P);flutter(clock,dt);if(!OUT.visible)indoorTime()}else if(zone==='field'){SKYG.position.set(P.x,0,P.z);LAND.position.set(Math.round(P.x/6)*6,0,Math.round(P.z/6)*6);TURF.position.z=Math.round(P.z/TILE)*TILE;weather(dt,ZERO3);cam.position.z=Math.min(cam.position.z,16.3);drawField();veil(P);let b=null,bd=2.6;for(const d of sites){const l=d.pet&&d.g.visible?Math.hypot(d.x-P.x,d.z+1-P.z):9;if(l<bd){bd=l;b=d}}setNear(b)}else{indoorTime();let b=null,bd=2.7;for(const d of slots){if(!d.g.visible)continue;d.open+=(d.want-d.open)*Math.min(1,dt*4);d.leaf[0].rotation.y=-d.open*1.75;d.leaf[1].rotation.y=d.open*1.75;const l=Math.hypot(d.s*2.2-P.x,d.z-P.z);if(d.pet&&l<bd){bd=l;b=d}}setNear(b);hLamp.position.set(0,2.9,P.z-1.6);cam.position.x=clamp(cam.position.x,-2.35,2.35)}
  {const f=zone==='field',fx=f?Math.round(P.x):0,fz=f?Math.round(P.z)-4:0;sun.target.position.set(fx,0,zone==='hall'?P.z-2:fz);sun.position.set(zone==='hall'?-2.5:fx-6,9,zone==='hall'?P.z+3:fz+7);if(zone==='field'||zone==='room'&&OUT.visible)duskSun(P,f,fx,fz)}
