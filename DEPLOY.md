@@ -62,6 +62,7 @@ npm run db:prod
 
    실제용에는 두 가지를 더 넣습니다.
    - `VITE_ADMIN_DOOR`: 관리자 로그인 화면을 여는 비밀 주소의 SHA-256. 주소는 `실제주소/#비밀말`이고, 비밀말은 길고 무작위여야 합니다. 저장소에는 비밀말도 해시도 적지 않습니다. `node -e "console.log(require('crypto').createHash('sha256').update('비밀말').digest('hex'))"`
+   - `VITE_KAKAO_JS_KEY`(선택): 카카오톡 공유에 쓰는 JavaScript 키. Kakao Developers에서 **앱 > 플랫폼 키 > JavaScript 키 > JavaScript SDK 도메인**과 **앱 > 제품 링크 관리 > 웹 도메인**에 실제 주소를 등록해야 합니다. 비워 두면 휴대폰의 공유 창을 씁니다.
    - `VITE_CONTACT`: 개인정보 안내에 보일 문의 이메일. 비워 두면 문의 항목이 나오지 않습니다.
 
    값이 빠지거나 두 환경의 `VITE_STAGE`가 뒤바뀌면 배포가 멈춥니다.

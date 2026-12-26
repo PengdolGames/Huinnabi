@@ -87,3 +87,7 @@ insert into public.admins select id from auth.users where email = '내 이메일
 ## 소리
 
 음악은 코드로 만듭니다. 빗소리(`src/rain.mp3`)는 [Noisekun](https://github.com/mateusfg7/Noisekun)에 CC0로 실린 SFX Producer의 Drops와 Rain을 섞어 이어지게 편집했습니다.
+
+## 공유 링크
+
+빈소마다 `/p/아이디` 주소가 있습니다. `api/p.js`(Vercel 함수)가 이름과 사진이 든 미리보기를 만들고 그 빈소로 보냅니다. 추모관 대표 그림은 `public/og.jpg`입니다.

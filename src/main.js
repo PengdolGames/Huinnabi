@@ -588,18 +588,20 @@ function playBar(c,o,n,t){const ch=CH[n%8],soft=Math.floor(n/8)%3===2;
 let rainG=null;
 const rainFile=()=>fetch(rainUrl).then(r=>r.arrayBuffer());
 function rainBus(c){const f=c.createBiquadFilter(),g=c.createGain();f.frequency.value=7500;f.Q.value=.3;g.gain.value=0;f.connect(g).connect(c.destination);g.ready=rainFile().then(d=>c.decodeAudioData(d)).then(b=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.1;s.loopEnd=18.1;s.connect(f);s.start(0,.1+Math.random()*17)}).catch(()=>{});return g}
-function rainSound(){if(!ac)return;const v=on&&outdoors()?wx.rain*.7:0;if(!rainG){if(!v)return;rainG=rainBus(ac)}rainG.gain.setTargetAtTime(v,ac.currentTime,v?.7:.35)}
+function rainSound(){if(!ac)return;const v=on&&outdoors()?wx.rain*.7:0;if(!rainG){if(!v)return;rainG=rainBus(ac)}rainG.gain.setTargetAtTime(v,ac.currentTime,v?.7:on?.35:.06)}
 function plan(){rainSound();while(nextBar<ac.currentTime+1.5){playBar(ac,out,bar++,nextBar);nextBar+=BAR}}
-function music(v){on=v;$('sound').textContent=v?'🔊':'🔇';$('sound').title=v?'소리 끄기':'소리 켜기';$('sound').setAttribute('aria-label',$('sound').title);
+function music(v){on=v;
  if(v){if(!ac){ac=new AudioContext();out=chain0(ac);nextBar=ac.currentTime+.15}ac.resume();if(nextBar<ac.currentTime)nextBar=ac.currentTime+.1;clearInterval(timer);timer=setInterval(plan,400);plan()}
- if(!ac)return;const g=out.m.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v?.9:0,t+(v?2.5:.8));rainSound();if(!v)setTimeout(()=>{if(!on){clearInterval(timer);ac.suspend()}},900)}
+ if(!ac)return;const g=out.m.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v?.9:0,t+(v?2.5:.25));rainSound();if(!v){clearInterval(timer);setTimeout(()=>{if(!on)ac.suspend()},400)}}
 function bell(f){if(on)box0(ac,out,ac.currentTime+.01,Math.round(69+12*Math.log2(f/440)),.1)}
-/* 소리는 들어올 때마다 켜진 상태가 기본이다. 브라우저가 막으면 화면을 처음 누르거나 키를 누를 때 시작한다 */
-const START=['pointerup','click','keydown'],begun=()=>{for(const t of START)removeEventListener(t,start0,true)};
-function start0(e){if(e?.target?.closest?.('#sound'))return;begun();music(true)}
-for(const t of START)addEventListener(t,start0,true);
-$('sound').onclick=()=>{begun();music(!(on&&ac?.state==='running'))};
-document.addEventListener('visibilitychange',()=>{if(ac&&on)document.hidden?ac.suspend():ac.resume()});
+/* 소리는 켜진 상태가 기본이고, 끄면 다음에 들어올 때도 꺼져 있다. 단추 그림은 언제나 고른 상태(mute)를 보여 준다.
+   브라우저는 화면을 누르기 전에는 소리를 막으므로, 실제로 소리가 날 때까지 누를 때마다 다시 시작해 본다 */
+let mute=!!load('petfun.mute',false);const START=['pointerup','click','keydown'],begun=()=>{for(const t of START)removeEventListener(t,start0,true)};
+const drawSound=()=>{const t=mute?'소리 켜기':'소리 끄기';$('sound').classList.toggle('off',mute);$('sound').title=t;$('sound').setAttribute('aria-label',t)};
+function start0(e){if(mute||e?.target?.closest?.('#sound'))return;if(!on)music(true);else ac.resume();if(ac.state==='running')begun();else ac.resume().then(begun,()=>{})}
+for(const t of START)addEventListener(t,start0,true);drawSound();
+$('sound').onclick=()=>{mute=!mute;save('petfun.mute',mute);drawSound();music(!mute)};
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden||!on?ac.suspend():ac.resume()});
 
 /* ---------- 저장: 공유 저장소가 있으면 함께, 없으면 이 기기에만 ---------- */
 const ZERO={flower:0,candle:0,items:{}};
@@ -738,10 +740,27 @@ const mpHere=p=>zone==='room'&&cur?.id===p.id,copies=p=>new Set([p,mpHere(p)?cur
 const mpDone=()=>mpList?openRoster():show();
 const swapText=p=>$('swap').textContent=placeOf(p)==='in'?'야외로 바꾸기':'실내로 바꾸기';
 function manage(p,list=false){mp=p;mpList=list;$('mpTitle').textContent=`${p.name}의 빈소 관리`;$('delBox').hidden=!!p.sample;$('mpNote').hidden=!p.sample;$('mpClose').textContent=list?'목록으로':'닫기';swapText(p);$('del').textContent='이 아이의 등록 지우기';$('del').disabled=false;delete $('del').dataset.sure;$('c-want').value='';$('keyBox').hidden=!api||!!p.sample;$('keyNew').textContent='새 번호로 바꾸기';delete $('keyNew').dataset.sure;drawKind();guardC.set(guardsOf(p));cropC.clear();show('manage');$('manage').scrollTop=0}
+/* ---------- 부고 전하기: 빈소마다 있는 링크를 카카오톡으로 보내거나 복사한다 ---------- */
+/* 앱 안의 브라우저처럼 클립보드가 막힌 곳에서는 예전 방식으로 복사한다 */
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{}const a=el('textarea',{value:t,readOnly:true});a.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(a);a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
+const KKEY=import.meta.env.VITE_KAKAO_JS_KEY||'',linkOf=p=>`${location.origin}/p/${p.id}`,ymd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?`${+m[1]}년 ${+m[2]}월 ${+m[3]}일`:''};
+$('pvKakao').hidden=!KKEY;let shPet=null,kk=null;
+function obituary(p){const mine=isMine(p),g=guardsOf(p),d=ymd(p.to);return['부고','',`${mine?'우리 ':''}${p.name}${josa(p.name,'이','가')} ${d?d+' ':''}무지개다리를 건넜습니다.`,...(span(p)?[`(${span(p)})`]:[]),'',`흰나비 추모관 ${placeOf(p)==='in'?'실내 ':''}${roomName(p)}에 빈소를 차렸습니다.`,'꽃 한 송이, 촛불 하나로 함께해 주시면 고맙겠습니다.',...(g.length?['',`보호자 ${g.join(', ')}`]:[])].join('\n')}
+/* 카카오 SDK는 이 화면을 열 때만 부른다. 키가 없으면 휴대폰의 공유 창을 쓴다 */
+const kakao=()=>kk??=new Promise((ok,no)=>{const s=el('script',{src:'https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js',integrity:'sha384-zt/G7/KfaRQ9dT/QIkS0ujMtzouJqzuSJcXVQu50x0rl/+mD1dc70AeOejVbMD9E',crossOrigin:'anonymous'});s.onload=()=>{try{if(!Kakao.isInitialized())Kakao.init(KKEY);ok(Kakao)}catch(e){no(e)}};s.onerror=no;document.head.append(s)}).catch(()=>{kk=null;return null});
+let kReady=null;
+function openShare(p){shPet=p;const real=pets.find(x=>x.id===p.id)||p;$('shTitle').textContent=isMine(real)?`${p.name}의 부고 전하기`:`${p.name}의 빈소 알리기`;$('sh-text').value=obituary(real);const phone=!!navigator.share;$('shKakao').hidden=!KKEY&&!phone;$('shKakao').querySelector('span').textContent=KKEY?'카카오톡으로 보내기':'카카오톡 등 앱으로 보내기';$('shNote').textContent=KKEY||phone?'':'복사한 뒤 카카오톡 대화창에 붙여 넣으면 사진과 이름이 함께 보입니다.';$('shCopy').textContent='글과 링크 복사하기';$('shLink').textContent='링크만 복사하기';if(KKEY)kakao().then(k=>kReady=k);show('share');$('share').scrollTop=0}
+$('openShare').onclick=()=>openShare(cur);$('keyShare').onclick=()=>keyPet&&openShare(keyPet);
+const shText=()=>$('sh-text').value.trim(),shAll=()=>[shText(),linkOf(shPet)].filter(Boolean).join('\n\n');
+$('shKakao').onclick=async()=>{const p=pets.find(x=>x.id===shPet.id)||shPet,u=linkOf(p),lk={mobileWebUrl:u,webUrl:u};
+ if(kReady)try{kReady.Share.sendDefault({objectType:'feed',content:{title:`[부고] ${p.name}`,description:shText().replace(/^부고\s*/,'').replace(/\n{2,}/g,'\n'),imageUrl:photoUrl(p)||location.origin+'/og.jpg',link:lk},buttons:[{title:'조문하러 가기',link:lk}]});return}catch{}
+ if(navigator.share)try{await navigator.share({title:`[부고] ${p.name}`,text:shText(),url:u});return}catch(e){if(e?.name==='AbortError')return}
+ say(await copy(shAll())?'카카오톡을 열지 못해 대신 복사했습니다. 대화창에 붙여 넣어 주세요':'보내지 못했습니다. 아래에서 링크를 복사해 주세요',7000)};
+for(const[id,f]of[['shCopy',shAll],['shLink',()=>linkOf(shPet)]])$(id).onclick=async()=>{if(await copy(f())){$(id).textContent='복사했습니다. 대화창에 붙여 넣으세요'}else say('복사하지 못했습니다. 글을 길게 눌러 복사해 주세요',6000)};
 /* ---------- 보호자 번호: 계정 없이 다른 기기에서도 보호자가 된다 ---------- */
-let keyTxt='';
-async function showKey(p,renew){const c=await api.petCode(p.id,renew);keyTxt=c.slice(0,5)+'-'+c.slice(5);$('keyFor').textContent=`${p.name}의 보호자 번호입니다.`;$('keyNo').textContent=keyTxt;$('keyCopy').textContent='번호 복사하기';show('key')}
-$('keyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(keyTxt);$('keyCopy').textContent='복사했습니다'}catch{getSelection().selectAllChildren($('keyNo'));say('번호를 길게 눌러 복사해 주세요')}};
+let keyTxt='',keyPet=null;
+async function showKey(p,renew){keyPet=p;const c=await api.petCode(p.id,renew);keyTxt=c.slice(0,5)+'-'+c.slice(5);$('keyFor').textContent=`${p.name}의 보호자 번호입니다.`;$('keyNo').textContent=keyTxt;$('keyCopy').textContent='번호 복사하기';show('key')}
+$('keyCopy').onclick=async()=>{if(await copy(keyTxt))$('keyCopy').textContent='복사했습니다';else{getSelection().selectAllChildren($('keyNo'));say('번호를 길게 눌러 복사해 주세요')}};
 $('keyShow').onclick=()=>showKey(mp).catch(x=>say(why(x),6000));
 $('keyNew').onclick=async()=>{const b=$('keyNew');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 바뀝니다';say('번호를 바꾸면 예전 번호는 쓸 수 없고, 번호로 이어 둔 다른 기기는 모두 끊어집니다',7000);return}delete b.dataset.sure;b.textContent='새 번호로 바꾸기';try{await showKey(mp,true);say('새 번호로 바꾸었습니다')}catch(x){say(why(x),6000)}};
 $('claimForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const id=await api.claim($('k-code').value);$('claimForm').reset();$('claim').open=false;const p=pets.find(x=>x.id===id);drawPets();if(zone==='room'&&cur.id===id)venue(cur);say(p?`${p.name}의 보호자로 이어졌습니다`:'보호자로 이어졌습니다',6000)}catch(x){say(x?.code==='too_many'?'너무 여러 번 틀렸습니다. 한 시간 뒤에 다시 해 주세요':why(x),6000)}if(b)b.disabled=false};
@@ -775,7 +794,7 @@ function drawLetters(ls){const who=api?uid:sess;$('list').replaceChildren(...ls.
   if(n.by===who||!cur.sample&&mayManage(cur)){const b=document.createElement('button');b.textContent='쪽지 떼기';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 떼어집니다';return}b.disabled=true;try{await store.unletter(n);say('쪽지를 떼었습니다')}catch(x){say(why(x));b.disabled=false}};l.append(b)}return l}));
  drawBoard(ls,cur.name)}
 let atBoard=false;
-const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key','privacy'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
+const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key','privacy','share'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
 let turn=0;
 function setFace(p){const n=++turn,put=i=>{if(n!==turn)return;face.map?.dispose();face.map=photoTex(i);face.needsUpdate=true};put(picture(p));photoOf(p,put)}
 let busy=false,near=null;
@@ -821,7 +840,7 @@ function visit(p){if($('say').classList.contains('gray'))$('say').style.opacity=
 const mayManage=p=>!!p&&(!!p.sample||editor||isMine(p));
 /* 실내와 야외 전환 */
 function venue(p){if(zone!=='room')return;readSky();wasRain=wx.rain>.4;wasBow=wx.bow>.35;const inn=p.place==='in';IN.visible=inn;OUT.visible=!inn;drawGifts(counts);S.background=inn?C('#e9dcc4'):SKY;S.fog=inn?null:FOG;SKYG.visible=LAND.visible=!inn;SKYG.position.set(0,0,0);LAND.position.set(0,0,0);sun.intensity=inn?1.5:2.6;sun.color.set(inn?'#fff0d8':'#ffe2bd');hemi.color.set(inn?'#fff6e6':'#e6f4ff');hemi.groundColor.set(inn?'#c9a987':'#8aa06a');hemi.intensity=inn?1.55:1.7;
- $('openManage').hidden=!mayManage(p);if(mp?.id===p.id)swapText(p)}
+ $('openManage').hidden=!mayManage(p);$('openShare').hidden=!api||!!p.sample;$('openShare').textContent=isMine(p)?'부고 전하기':'빈소 알리기';if(mp?.id===p.id)swapText(p)}
 $('swap').onclick=async()=>{const p=mp,v=placeOf(p)==='in'?'out':'in';if(!p.sample&&!freeNo(v)){say('실내 빈소가 10층까지 모두 찼습니다');return}try{if(p.sample)p.place=v;else await store.move(p,v,null);p.place=v;swapText(p);if(!mpHere(p)){number();drawPets()}else{const q=pets.find(x=>x.id===p.id);cur.place=v;number();if(q)cur.room=q.room;venue(cur);$('dates').textContent=[roomName(cur),kindName(cur.kind),span(cur)].filter(Boolean).join(' · ');drawPets()}say(v==='in'?'실내 빈소로 옮겼습니다':'야외 빈소로 옮겼습니다')}catch(x){say(why(x))}};
 /* 물품 고르기 */
 let itemsKey='';
@@ -995,12 +1014,13 @@ function tick(dt){clock+=dt;let x=0,z=0;for(const k of keys){x+=dir[k][0];z+=dir
  if(fb){const n=Math.max(3.5/(.828*fw/h),2.7/(.828*fh/h));board.localToWorld(bp.set(-.12,1.75,n));board.localToWorld(bl.set(-.12,1.55,0));cam.position.lerp(bp,fb);bl.lerpVectors(look,bl,fb);cam.lookAt(bl);cam.setViewOffset(w,h,(w-fw)/2*fb,(h-fh)/2*fb,w,h)}else{shotF+=((shot?1:0)-shotF)*Math.min(1,dt*2.6);if(shot||shotF>.002){const q=shot||lastShot,e=smooth(shotF);if(q){lastShot=q;cam.position.lerp(q.p,e);cam.lookAt(SL.lerpVectors(look,q.l,e))}else cam.lookAt(look)}else{lastShot=null;cam.lookAt(lift>.001?SL.set(look.x,look.y+lift,look.z):look)}if(cam.view?.enabled)cam.clearViewOffset()}
  R.render(S,cam)}
 let wanted=null;
-const arrive=()=>{const p=wanted&&pets.find(x=>x.id===wanted);if(!p)return;wanted=null;number();leaveTo(p);say(`${p.name}의 빈소 앞입니다`)};
-const pick=()=>pets.find(p=>p.id===location.hash.slice(1));
+let wantIn=false;
+const arrive=()=>{const p=wanted&&pets.find(x=>x.id===wanted);if(!p){if(wantIn){wantIn=false;say('지워졌거나 주소가 맞지 않는 빈소입니다',7000)}return}wanted=null;number();if(wantIn){wantIn=false;drawPets();tryVisit(p);return}leaveTo(p);say(`${p.name}의 빈소 앞입니다`)};
+const pick=()=>pets.find(p=>p.id===location.hash.slice(1).replace(/^v-/,''));
 addEventListener('hashchange',()=>{const p=pick();if(p&&!(zone==='room'&&p.id===cur?.id))tryVisit(p)});
 const fields=['f-name','f-kind','f-from','f-to','f-line','msg','t-name','m-name','m-cat','m-emoji','f-want','a-name'];
 function begin(d){for(const i of fields)if(d?.[i])$(i).value=d[i];if(d?.open)show(d.open);if(d?.color){const c=document.querySelector(`[name=color][value=${d.color}]`);if(c)c.checked=true}
- cur=SAMPLE;const at=AUTH.test(location.hash)?'':location.hash.slice(1);me=new Person('나',0,HSTART,true,sess);me.dress(load('petfun.look',null));toHall();if(at&&at!=='sample')wanted=at;else if(at&&!api)toHall(0);
+ cur=SAMPLE;const at=AUTH.test(location.hash)?'':location.hash.slice(1);me=new Person('나',0,HSTART,true,sess);me.dress(load('petfun.look',null));toHall();if(/^v-/.test(at)){wanted=at.slice(2);wantIn=true}else if(at&&at!=='sample')wanted=at;else if(at&&!api)toHall(0);
  if(import.meta.env.DEV)window.game={tick,act,R,visit,get me(){return me},get cur(){return cur},get zone(){return zone},slots,sites,toHall,toField,get rooms(){return rooms},setWx(t){wxFix=t},setTod(t){todFix=t},get spirit(){return spirit},get shift(){return shift},get lit(){return[...candles,...spotC].filter(g=>g.visible).map(g=>[g.position.x,g.position.z])},callKey,petModel,KN,picture,get busy(){return busy},drawAll,rainBus,testMusic:async n=>{const c=new OfflineAudioContext(2,44100*n,44100),o=chain0(c);o.m.gain.value=.9;for(let i=0;i*BAR<n;i++)playBar(c,o,i,i*BAR+.1);return c.startRendering()},get peers(){return peers},stop:()=>R.setAnimationLoop(null)};
  R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-t0)/1000||.016);t0=t;tick(dt)});connect()}
 /* 개발 서버는 관리자만 들어온다. 여기서 화면을 가리지만, 실제로 막는 것은 supabase/dev-lock.sql이다 */

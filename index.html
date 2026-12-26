@@ -5,6 +5,7 @@
 <title>흰나비 추모관</title>
 <meta name="description" content="떠난 동물을 함께 추모하는 곳. 아이마다 빈소를 차리고 헌화와 쪽지로 마음을 전하는 3D 온라인 추모관">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="website"><meta property="og:site_name" content="흰나비 추모관"><meta property="og:title" content="흰나비 추모관"><meta property="og:description" content="떠난 동물을 함께 추모하는 곳. 가입 없이 빈소를 차리고 헌화와 촛불, 쪽지로 마음을 전하세요."><meta property="og:url" content="https://huinnabi.vercel.app/"><meta property="og:image" content="https://huinnabi.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -13,7 +14,7 @@
 <header>
   <h1 id="title">흰나비 추모관</h1>
   <p id="dates">떠난 동물을 함께 추모하는 곳</p><p id="line"></p><p id="guards"></p><p id="here"></p><p><span id="clock"></span> <button id="openTime" hidden>시간 바꾸기</button></p>
-  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openRoster" hidden>전체 빈소 관리</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
+  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openShare" hidden>부고 전하기</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openRoster" hidden>전체 빈소 관리</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
 </header>
 <p id="say" role="status">바닥을 누르거나 WASD로 걷고, 문을 누르면 빈소에 들어갑니다</p>
 <nav>
@@ -31,7 +32,7 @@
   <button class="go h" id="enter" hidden></button><button class="h i" id="openFloors">층 이동</button><button class="h i" id="goOut">바깥 정원으로</button><button class="f" id="goIn">건물 안으로</button>
   <button id="openLook">꾸미기</button>
 </nav>
-<button id="sound" aria-label="소리 끄기" title="소리 끄기">🔊</button>
+<button id="sound" aria-label="소리 끄기" title="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M3.4 9.1h3.5L11.6 5a.7.7 0 0 1 1.1.6v12.8a.7.7 0 0 1-1.1.6l-4.7-4.1H3.4a.9.9 0 0 1-.9-.9v-4a.9.9 0 0 1 .9-.9z"/><path class="wv" d="M15.6 9.2a4 4 0 0 1 0 5.6M18.3 6.6a7.7 7.7 0 0 1 0 10.8"/><path class="mu" d="m16 9.6 4.8 4.8m0-4.8L16 14.4"/></svg></button>
 <div id="stick" aria-hidden="true"><i></i></div>
 <div id="fade"></div>
 <aside id="reg" hidden aria-label="아이 등록하기">
@@ -82,6 +83,7 @@
   <ul class="plain">
     <li><strong>Supabase:</strong> 위에 적은 정보와 사진을 저장합니다. 저장하는 곳은 서울입니다.</li>
     <li><strong>Vercel (미국 등):</strong> 페이지를 보내 줍니다. 접속할 때 IP와 브라우저 종류가 전달됩니다.</li>
+    <li id="pvKakao" hidden><strong>카카오:</strong> 부고 전하기 화면을 열면 카카오톡 공유 기능을 불러옵니다. 이때 IP와 브라우저 종류가, 카카오톡으로 보내면 부고 글과 사진 주소가 전달됩니다.</li>
     <li><strong>Google Fonts (미국 등):</strong> 글꼴을 보내 줍니다. 접속할 때 IP와 브라우저 종류가 전달됩니다.</li>
   </ul>
   <h3>이 기기에 저장하는 것</h3>
@@ -102,11 +104,21 @@
   </div>
   <p class="note" id="whoami" hidden></p>
 </aside>
+<aside id="share" hidden aria-label="부고 전하기">
+  <div class="top"><h2 id="shTitle">부고 전하기</h2><button data-close>닫기</button></div>
+  <p class="note">글을 고친 뒤 보내세요. 링크를 누르면 바로 빈소로 들어옵니다.</p>
+  <label>보낼 글<textarea id="sh-text" rows="13" maxlength="500"></textarea></label>
+  <button id="shKakao" class="kakao" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.9 4 2.8 7.2 2.8 11.2c0 2.6 1.7 4.8 4.3 6.1l-.9 3.2c-.1.4.3.6.6.4l3.8-2.5c.5 0 .9.1 1.4.1 5.1 0 9.2-3.3 9.2-7.3S17.1 4 12 4z"/></svg><span>카카오톡으로 보내기</span></button>
+  <button class="go" id="shCopy">글과 링크 복사하기</button>
+  <button class="quiet" id="shLink">링크만 복사하기</button>
+  <p class="note" id="shNote"></p>
+</aside>
 <aside id="key" hidden aria-label="보호자 번호">
   <div class="top"><h2>보호자 번호</h2><button data-close>닫기</button></div>
   <p id="keyFor"></p>
   <p class="keyno" id="keyNo"></p>
   <button class="go" id="keyCopy">번호 복사하기</button>
+  <button class="quiet" id="keyShare">부고 전하기</button>
   <p class="note">이 번호를 적어 두세요. 휴대폰을 바꾸거나 브라우저 기록이 지워져도, 추모 목록에서 이 번호를 넣으면 다시 보호자가 됩니다. 아이폰은 한동안 들어오지 않으면 기록이 저절로 지워질 수 있습니다.</p>
   <p class="note">번호를 아는 사람은 누구나 이 빈소를 고치고 지울 수 있으니 가족에게만 알려 주세요.</p>
 </aside>
