@@ -890,7 +890,7 @@ mailTo=LOGIN.get()?.to||'';drawCode();
 const DOOR=import.meta.env.VITE_ADMIN_DOOR||'';let knock=location.hash.slice(1);
 async function door(){const k=knock;knock='';if(!api||api.member)return;if(mailTo){drawLogin();show('login');return}if(!DOOR||k.length<8||k.length>80)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)))].map(b=>b.toString(16).padStart(2,'0')).join('');if(h!==DOOR)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}drawLogin();show('login')}
 addEventListener('hashchange',()=>{knock=location.hash.slice(1);door()});
-{const c=import.meta.env.VITE_CONTACT||'';$('pvAsk').hidden=!c;$('pvMail').textContent=c}
+{const c=import.meta.env.VITE_CONTACT||'';$('pvAsk').hidden=!c;$('pvMail').textContent=c;for(const p of document.querySelectorAll('[data-ask]')){p.hidden=!c;const a=p.querySelector('a');a.textContent=c;a.href='mailto:'+c+'?subject='+encodeURIComponent('흰나비 추모관 문의')}}
 let pvFrom=null;document.querySelectorAll('[data-privacy]').forEach(b=>b.onclick=()=>{pvFrom=b.closest('aside')?.id;show('privacy');$('privacy').scrollTop=0});
 $('kakao').onclick=()=>api.loginKakao().catch(()=>say('카카오 로그인을 열지 못했습니다'));
 fillKinds();
