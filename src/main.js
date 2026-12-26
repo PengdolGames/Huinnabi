@@ -607,6 +607,8 @@ const ZERO={flower:0,candle:0,items:{}};
 let down={},raw=[];const sampleDown={};
 const recount=()=>drawGifts(total(raw));
 const total=(list)=>{raw=list;const c={flower:0,candle:0,items:{},first:{},guard:{},spots:[]};for(const v of list){for(const k of['flower','candle'])c[k]+=clamp(Number(v[k])||0,0,999);if(Array.isArray(v.spots))c.spots.push(...v.spots.filter(okSpot).slice(-12));for(const i in v.items||{}){const t=Number(v.items[i])||0;if(t>(down[i]||0)){c.items[i]=(c.items[i]||0)+1;c.first[i]=Math.min(c.first[i]??1e15,t);if(v.who&&v.who===cur.by)c.guard[i]=true}}}return c};
+/* 견본은 서버 없이 여는 연습 모드에서만 보인다. 서버에서는 보리도 등록된 빈소다 */
+const demo=()=>settled&&!api;
 const SAMPLE={id:'sample',name:'보리',kind:'dog',color:'cream',from:'2012-04-05',to:'2026-11-20',line:'산책이라는 말을 제일 잘 알아듣던 아이',place:'in',sample:true};
 const sampleL=[['보리야, 거기서는 목줄 없이 실컷 뛰어.','cream'],['네가 좋아하던 공원 벤치에 오늘도 앉았다 왔어.','sky'],['현관문 소리만 나면 네가 뛰어올 것 같아.','pink'],['고구마 삶을 때마다 네 생각이 나.','green'],['우리 가족이 되어 줘서 고마워.','white']].map(([text,color],i)=>({id:'s'+i,nick:['산책 친구','옆집 이모','누나','동네 형','엄마'][i],text,color,at:0}));
 /* 서버에 연결되어 있고 예시 빈소가 아닐 때 */
@@ -669,7 +671,7 @@ const roomName=p=>p.sample?'':spotName(placeOf(p),p.room);
 const faceOf=p=>{const f=el('span',{className:'face'}),u=photoUrl(p);f.style.backgroundImage=`url("${u||(p.thumb??=picture(p).toDataURL('image/jpeg',.8))}")`;return f};
 function drawPets(){number();drawRoster();const my=pets.filter(isMine),others=pets.filter(p=>!isMine(p));$('allNote').textContent=api?`빈소 ${pets.length}곳이 있습니다. 고르면 바로 들어갑니다.`:settled?'지금은 이 기기에만 저장됩니다.':'등록된 아이들을 불러오는 중입니다.';
  const row=p=>{const b=el('button',{},faceOf(p),el('span',{},el('strong',{textContent:p.name}),el('small',{textContent:[roomName(p),kindName(p.kind)].filter(Boolean).join(' · ')}),el('small',{textContent:span(p)})));b.setAttribute('aria-current',zone==='room'&&cur?.id===p.id);b.onclick=()=>{show();tryVisit(p)};return el('li',{},b)};
- $('pets').replaceChildren(...(my.length?[el('li',{},el('h3',{textContent:'내 반려동물'})),...my.map(row)]:[]),el('li',{},el('h3',{textContent:'다른 반려동물'})),...others.map(row),row(SAMPLE));drawHall()}
+ $('pets').replaceChildren(...(my.length?[el('li',{},el('h3',{textContent:'내 반려동물'})),...my.map(row)]:[]),...(others.length||demo()?[el('li',{},el('h3',{textContent:'다른 반려동물'}))]:[]),...others.map(row),...(demo()?[row(SAMPLE)]:[]));drawHall()}
 /* 문패와 사진. 복도와 바깥 정원이 같은 그림을 쓴다 */
 let hallNo=0,fieldRow=-1;
 const plate=(q,k=1)=>img=>paint(528*k,784*k,(g)=>{g.scale(k,k);const w=528,h=784;g.fillStyle='#fffaf0';g.fillRect(0,0,w,h);const W0=w-48,H0=540,s=Math.max(W0/img.width,H0/img.height);g.save();g.beginPath();g.rect(24,24,W0,H0);g.clip();g.drawImage(img,24+(W0-img.width*s)/2,24+(H0-img.height*s)/2,img.width*s,img.height*s);g.restore();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#3b2519';g.font='700 76px "Gowun Batang",serif';g.fillText(q.name,w/2,634,490);g.font='28px "Gowun Dodum",sans-serif';g.fillText(span(q)||kindName(q.kind),w/2,guardsOf(q).length?694:706,490);if(guardsOf(q).length){g.font='26px "Gowun Dodum",sans-serif';g.fillText('보호자 '+guardsOf(q).join(', '),w/2,740,490);g.font='28px "Gowun Dodum",sans-serif'}if(isMine(q)){g.fillStyle='#ffbd8f';g.fillRect(24,24,170,58);g.fillStyle='#3b2519';g.fillText('우리 아이',109,54)}});
@@ -686,7 +688,7 @@ const petKey=q=>[guardsOf(q),q.id,q.name,q.kind,q.color,q.photo,q.data?.length,q
 const floorCount=f=>[...rooms.in.keys()].filter(n=>Math.ceil(n/PER)===f+1).length;
 function drawHall(){hallNo=clamp(hallNo,0,FLOORS-1);UPPER.visible=hallNo>0;EXIT.visible=hallNo===0;
  if(liftM.f!==hallNo){liftM.f=hallNo;liftM.map?.dispose();liftM.map=paint(256,124,(g,w,h)=>{g.fillStyle='#22201f';g.fillRect(0,0,w,h);g.fillStyle='#ffc46b';g.font='700 78px "Gowun Dodum",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(`${hallNo+1}층`,w/2,h/2+4)});liftM.needsUpdate=true}
- slots.forEach((d,i)=>{const ex=i===PER;d.no=ex?0:hallNo*PER+i+1;d.g.visible=!ex||hallNo===0;const p=ex?SAMPLE:rooms.in.get(d.no),q=p&&p.id!==hidden?p:null;d.pet=q;const key=(q?petKey(q):'x')+d.no;if(d.key===key)return;d.key=key;
+ slots.forEach((d,i)=>{const ex=i===PER;d.no=ex?0:hallNo*PER+i+1;d.g.visible=!ex||hallNo===0&&demo();const p=ex?demo()?SAMPLE:null:rooms.in.get(d.no),q=p&&p.id!==hidden?p:null;d.pet=q;const key=(q?petKey(q):'x')+d.no;if(d.key===key)return;d.key=key;
   d.bm.map?.dispose();d.bm.map=paint(512,192,(g,w,h)=>{g.fillStyle=q?'#fff6e2':'#d8cfbf';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle=q?'#3b2519':'#7d7263';g.font='34px "Gowun Dodum",sans-serif';if(d.no)g.fillText(inName(d.no),w/2,42);g.font='700 74px "Gowun Batang",serif';g.fillText(q?q.name:'비어 있음',w/2,d.no?120:98,470)});d.bm.needsUpdate=true;
   d.ez.visible=d.fl.visible=!!q;d.leaf.forEach(l=>l.children[1].material.emissiveIntensity=q?.45:0);if(q)setPlate(d,key,q,1)});
  $('floorList').replaceChildren(...Array.from({length:FLOORS},(_,k)=>{const f=FLOORS-1-k,b=el('button',{type:'button',onclick:()=>{show();fade(()=>{hallNo=f;toHall()})}},el('span',{textContent:`${f+1}층`}),el('span',{textContent:floorCount(f)>=PER?'꽉 참':`${floorCount(f)} / ${PER}`}));b.setAttribute('aria-current',zone==='hall'&&f===hallNo);return b}),el('button',{type:'button',onclick:()=>{show();fade(()=>toField())}},el('span',{textContent:'바깥 정원 (야외 빈소)'}),el('span',{textContent:`${rooms.out.size} / ${fieldCap()}`})));
@@ -998,7 +1000,7 @@ const pick=()=>pets.find(p=>p.id===location.hash.slice(1));
 addEventListener('hashchange',()=>{const p=pick();if(p&&!(zone==='room'&&p.id===cur?.id))tryVisit(p)});
 const fields=['f-name','f-kind','f-from','f-to','f-line','msg','t-name','m-name','m-cat','m-emoji','f-want','a-name'];
 function begin(d){for(const i of fields)if(d?.[i])$(i).value=d[i];if(d?.open)show(d.open);if(d?.color){const c=document.querySelector(`[name=color][value=${d.color}]`);if(c)c.checked=true}
- cur=SAMPLE;const at=AUTH.test(location.hash)?'':location.hash.slice(1);me=new Person('나',0,HSTART,true,sess);me.dress(load('petfun.look',null));toHall();if(at&&at!=='sample')wanted=at;else if(at)toHall(0);
+ cur=SAMPLE;const at=AUTH.test(location.hash)?'':location.hash.slice(1);me=new Person('나',0,HSTART,true,sess);me.dress(load('petfun.look',null));toHall();if(at&&at!=='sample')wanted=at;else if(at&&!api)toHall(0);
  if(import.meta.env.DEV)window.game={tick,act,R,visit,get me(){return me},get cur(){return cur},get zone(){return zone},slots,sites,toHall,toField,get rooms(){return rooms},setWx(t){wxFix=t},setTod(t){todFix=t},get spirit(){return spirit},get shift(){return shift},get lit(){return[...candles,...spotC].filter(g=>g.visible).map(g=>[g.position.x,g.position.z])},callKey,petModel,KN,picture,get busy(){return busy},drawAll,rainBus,testMusic:async n=>{const c=new OfflineAudioContext(2,44100*n,44100),o=chain0(c);o.m.gain.value=.9;for(let i=0;i*BAR<n;i++)playBar(c,o,i,i*BAR+.1);return c.startRendering()},get peers(){return peers},stop:()=>R.setAnimationLoop(null)};
  R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-t0)/1000||.016);t0=t;tick(dt)});connect()}
 /* 개발 서버는 관리자만 들어온다. 여기서 화면을 가리지만, 실제로 막는 것은 supabase/dev-lock.sql이다 */
