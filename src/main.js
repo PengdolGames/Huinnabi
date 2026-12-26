@@ -643,7 +643,7 @@ const store={
 };
 const readThings=async p=>{const l=await api.things(p.id);if(cur===p&&zone==='room')things=l};
 const readLetters=async p=>{const l=await api.letters(p.id);if(cur===p&&zone==='room')drawLetters(l)};
-const WHY={guard:'보호자가 올린 물품은 보호자와 관리자만 내릴 수 있습니다',guarded:'보호자가 올린 물품은 보호자와 관리자만 내릴 수 있습니다',too_many:'너무 자주 보냈습니다. 잠시 뒤에 다시 해 주세요',login_required:'접속이 끊겼습니다. 새로고침해 주세요',bad_item:'지금은 제공하지 않는 물품입니다',not_found:'지워진 빈소입니다',denied:'권한이 없습니다',floor_full:'실내 빈소가 10층까지 모두 찼습니다. 야외 빈소를 골라 주세요',taken:'그 사이 다른 아이가 들어온 자리입니다',full:'저장 공간이 가득 찼습니다',wait:WAIT,photo:'사진을 올리지 못했습니다'};
+const WHY={guard:'보호자가 올린 물품은 보호자와 관리자만 내릴 수 있습니다',guarded:'보호자가 올린 물품은 보호자와 관리자만 내릴 수 있습니다',too_many:'너무 자주 보냈습니다. 잠시 뒤에 다시 해 주세요',login_required:'접속이 끊겼습니다. 새로고침해 주세요',bad_item:'지금은 제공하지 않는 물품입니다',not_found:'지워진 빈소입니다',bad_key:'맞는 보호자 번호가 없습니다. 다시 확인해 주세요',denied:'권한이 없습니다',floor_full:'실내 빈소가 10층까지 모두 찼습니다. 야외 빈소를 골라 주세요',taken:'그 사이 다른 아이가 들어온 자리입니다',full:'저장 공간이 가득 찼습니다',wait:WAIT,photo:'사진을 올리지 못했습니다'};
 const why=e=>WHY[e?.code]||'저장하지 못했습니다. 잠시 뒤에 다시 해 주세요';
 function watch(){swapFor=swapOut=null;const p=cur;things=p.sample?sampleT.slice():api?[]:loc.things.filter(x=>x.pet===p.id);down=p.sample?sampleDown:loc.tables[p.id]||{};
  if(p.sample){drawGifts(total([...sampleBase,sampleMine]));drawLetters(sampleL);return}
@@ -656,7 +656,7 @@ const el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.ap
 const day=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.replaceAll('-','. '):'';
 const span=p=>[day(p.from),day(p.to)].some(Boolean)?`${day(p.from)} ~ ${day(p.to)}`:'';
 const photoUrl=p=>p.data||(api&&p.photo?api.photoUrl(p.photo):null);
-const isMine=p=>!p.sample&&(!api||!!p.by&&p.by===uid);
+const isMine=p=>!p.sample&&(!api||!!p.by&&p.by===uid||api.mine.has(p.id));
 /* 자리 번호: 실내는 1~120(한 층에 12곳, 10층), 야외는 1번부터 끝없이. 겹치거나 없으면 가장 앞의 빈자리를 준다. 예시 빈소는 0번 */
 const INMAX=PER*FLOORS,placeOf=p=>p.place==='in'?'in':'out';
 let rooms={in:new Map(),out:new Map()},hidden=null;
@@ -736,7 +736,14 @@ let mp=null,mpList=false;
 const mpHere=p=>zone==='room'&&cur?.id===p.id,copies=p=>new Set([p,mpHere(p)?cur:p,pets.find(x=>x.id===p.id)||p]);
 const mpDone=()=>mpList?openRoster():show();
 const swapText=p=>$('swap').textContent=placeOf(p)==='in'?'야외로 바꾸기':'실내로 바꾸기';
-function manage(p,list=false){mp=p;mpList=list;$('mpTitle').textContent=p.sample?'예시 빈소 관리':`${p.name}의 빈소 관리`;$('mpClose').textContent=list?'목록으로':'닫기';swapText(p);$('own').hidden=!!p.sample;$('del').textContent='이 아이의 등록 지우기';$('del').disabled=false;delete $('del').dataset.sure;$('c-want').value='';drawKind();guardC.set(guardsOf(p));cropC.clear();show('manage');$('manage').scrollTop=0}
+function manage(p,list=false){mp=p;mpList=list;$('mpTitle').textContent=p.sample?'예시 빈소 관리':`${p.name}의 빈소 관리`;$('mpClose').textContent=list?'목록으로':'닫기';swapText(p);$('own').hidden=!!p.sample;$('del').textContent='이 아이의 등록 지우기';$('del').disabled=false;delete $('del').dataset.sure;$('c-want').value='';$('keyBox').hidden=!api||!!p.sample;$('keyNew').textContent='새 번호로 바꾸기';delete $('keyNew').dataset.sure;drawKind();guardC.set(guardsOf(p));cropC.clear();show('manage');$('manage').scrollTop=0}
+/* ---------- 보호자 번호: 계정 없이 다른 기기에서도 보호자가 된다 ---------- */
+let keyTxt='';
+async function showKey(p,renew){const c=await api.petCode(p.id,renew);keyTxt=c.slice(0,5)+'-'+c.slice(5);$('keyFor').textContent=`${p.name}의 보호자 번호입니다.`;$('keyNo').textContent=keyTxt;$('keyCopy').textContent='번호 복사하기';show('key')}
+$('keyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(keyTxt);$('keyCopy').textContent='복사했습니다'}catch{getSelection().selectAllChildren($('keyNo'));say('번호를 길게 눌러 복사해 주세요')}};
+$('keyShow').onclick=()=>showKey(mp).catch(x=>say(why(x),6000));
+$('keyNew').onclick=async()=>{const b=$('keyNew');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 바뀝니다';say('번호를 바꾸면 예전 번호는 쓸 수 없고, 번호로 이어 둔 다른 기기는 모두 끊어집니다',7000);return}delete b.dataset.sure;b.textContent='새 번호로 바꾸기';try{await showKey(mp,true);say('새 번호로 바꾸었습니다')}catch(x){say(why(x),6000)}};
+$('claimForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const id=await api.claim($('k-code').value);$('claimForm').reset();$('claim').open=false;const p=pets.find(x=>x.id===id);drawPets();if(zone==='room'&&cur.id===id)venue(cur);say(p?`${p.name}의 보호자로 이어졌습니다`:'보호자로 이어졌습니다',6000)}catch(x){say(x?.code==='too_many'?'너무 여러 번 틀렸습니다. 한 시간 뒤에 다시 해 주세요':why(x),6000)}if(b)b.disabled=false};
 /* ---------- 관리자: 빈소 옮기기 ---------- */
 let mvPet=null,mvTo=null;
 /* ---------- 동물 고르기와 신청 ---------- */
@@ -767,7 +774,7 @@ function drawLetters(ls){const who=api?uid:sess;$('list').replaceChildren(...ls.
   if(n.by===who||!cur.sample&&mayManage(cur)){const b=document.createElement('button');b.textContent='쪽지 떼기';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 떼어집니다';return}b.disabled=true;try{await store.unletter(n);say('쪽지를 떼었습니다')}catch(x){say(why(x));b.disabled=false}};l.append(b)}return l}));
  drawBoard(ls,cur.name)}
 let atBoard=false;
-const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
+const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
 let turn=0;
 function setFace(p){const n=++turn,put=i=>{if(n!==turn)return;face.map?.dispose();face.map=photoTex(i);face.needsUpdate=true};put(picture(p));photoOf(p,put)}
 let busy=false,near=null;
@@ -837,7 +844,7 @@ const cats=l=>[...new Set(['food','thing',...l.map(i=>i.cat||'기타')])];
 let tPhoto=null;const tPrev=()=>{$('t-prev').hidden=!tPhoto;if(tPhoto)$('t-prev').src=tPhoto.toDataURL('image/jpeg',.7)};
 $('t-photo').onchange=e=>readPhoto(e.target.files[0],400,c=>{tPhoto=c;tPrev()});
 $('thForm').onsubmit=async e=>{e.preventDefault();const name=$('t-name').value.trim(),p=cur,c=tPhoto;if(!name)return;if(!c){say('사진을 골라 주세요');$('t-photo').focus();return}
- if(api&&!p.sample&&!api.member){drawLogin();show('reg');say('사진을 올리려면 먼저 로그인해 주세요',6000);return}
+ if(api&&!p.sample&&!uid){say(why({code:'login_required'}),6000);return}
  const b=e.submitter||$('thForm').querySelector('.go');b.disabled=true;b.textContent='올리는 중';try{await ready.p;const it=await store.addThing(p,{name,cat:TCAT,shape:'bowl',color:'cream',pet:p.id,by:uid||sess,at:Date.now()},c);$('thForm').reset();if(tPhoto===c)tPhoto=null;tPrev();if(cur===p&&zone==='room'){things=[it,...things.filter(x=>x.id!==it.id)];drawThings();if(onTable().length>=LIMIT)askSwap(it);else place1(it)}}catch(x){say(x?.code==='photo'?'사진을 올리지 못했습니다. 잠시 뒤에 다시 해 주세요':why(x),6000)}b.disabled=false;b.textContent='상에 올리기'};
 /* 직접 입력한 것은 넣은 사람과 보호자, 관리자가 지울 수 있다 */
 function drawThings(){itemsKey='';shelfKey='';drawGifts(counts)}
@@ -868,7 +875,7 @@ $('m-shape').onchange=unphoto;$('m-colors').onchange=preview;$('m-emoji').oninpu
 $('mkForm').onsubmit=async e=>{e.preventDefault();const name=$('m-name').value.trim();if(!name)return;const b=e.submitter;if(b)b.disabled=true;try{const o=$('m-pet').selectedOptions[0],it={name,cat:catKey($('m-cat').value.trim())||'기타',...mk(),pet:o.value,at:editing?.at||Date.now()};if(it.shape==='emoji'&&!it.emoji&&!mPhoto&&!(editing&&photoUrl(editing))){say('이모지를 하나 넣어 주세요');$('m-emoji').focus();if(b)b.disabled=false;return}if(o.value)it.petName=(making||editing)?.petName||cur.name;if(editing?.photo)it.photo=editing.photo;if(editing?.data)it.data=editing.data;
   if(mPhoto){if(api)try{it.photo=await api.upload(mPhoto)}catch{throw{code:'photo'}}else it.data=mPhoto.toDataURL('image/jpeg',.7)}
   const fixed=!!editing;await store.put('items',editing?.id||newId(),it);if(making){const {id,...v}=making;await store.put('requests',id,{...v,status:'done'})}formFor({});say(fixed?`${name}${josa(name,'을','를')} 고쳤습니다`:`${name}${josa(name,'을','를')} 제공합니다`)}catch(x){say(x?.code==='photo'?'사진을 올릴 수 없습니다. 모양을 골라 주세요':why(x),6000)}if(b)b.disabled=false};
-const drawLogin=()=>{const need=!!api&&!api.member;$('loginBox').hidden=!need;$('regForm').hidden=need;$('kakao').hidden=!api?.kakao;$('whoami').hidden=!api?.member;if(api?.member)$('whoami').replaceChildren(`${api.email||'카카오 계정'}로 로그인했습니다. `,el('button',{type:'button',className:'quiet',textContent:'로그아웃',onclick:()=>api.logout()}))};
+const drawLogin=()=>{const need=!!api&&!api.member;$('loginBox').hidden=!need;$('claim').hidden=!api;$('openLogin').hidden=!api;$('openLogin').textContent=need?'관리자 로그인':'로그인 정보';$('kakao').hidden=!api?.kakao;$('whoami').hidden=!api?.member;if(api?.member)$('whoami').replaceChildren(`${api.email||'카카오 계정'}로 로그인했습니다. `,el('button',{type:'button',className:'quiet',textContent:'로그아웃',onclick:()=>api.logout()}))};
 /* 로그인: 메일로 코드를 받아 이 화면에 넣는다. 메일을 다른 기기에서 열어도 된다. 메일 앱에 다녀오는 사이 페이지가 새로 열려도 이어지게 주소를 잠깐 기억한다 */
 const LOGIN={get(){try{const v=JSON.parse(sessionStorage.getItem('petfun.login'));return v&&Date.now()-v.at<36e5?v:null}catch{return null}},set(v){try{v?sessionStorage.setItem('petfun.login',JSON.stringify(v)):sessionStorage.removeItem('petfun.login')}catch{}}};
 let mailTo='';
@@ -882,7 +889,7 @@ $('l-other').onclick=()=>{mailTo='';LOGIN.set(null);drawCode();$('l-mail').focus
 mailTo=LOGIN.get()?.to||'';drawCode();
 $('kakao').onclick=()=>api.loginKakao().catch(()=>say('카카오 로그인을 열지 못했습니다'));
 fillKinds();
-$('openReg').onclick=()=>{drawLogin();show('reg')};$('openList').onclick=()=>{drawPets();show('all')};$('openManage').onclick=()=>manage(cur);$('mpClose').onclick=mpDone;
+$('openReg').onclick=()=>show('reg');$('openLogin').onclick=()=>{drawLogin();show('login')};$('openList').onclick=()=>{drawPets();show('all')};$('openManage').onclick=()=>manage(cur);$('mpClose').onclick=mpDone;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>show());
 $('f-colors').style.flexWrap='wrap';$('f-colors').innerHTML=Object.entries(CNAME).map(([k,n],i)=>`<label style="background:${COL[k]}" title="${n}"><input type="radio" name="color" value="${k}" aria-label="${n}" ${i===1?'checked':''}></label>`).join('');
 /* 액자 비율에 맞춰 사진 위치와 크기를 고르는 칸 */
@@ -902,7 +909,7 @@ const ready={};ready.p=new Promise(r=>ready.ok=r);
 $('regForm').onsubmit=async e=>{e.preventDefault();const b=$('regGo'),v=i=>$('f-'+i).value.trim();if(!v('name'))return;if(v('from')&&v('to')&&v('from')>v('to')){say('떠난 날이 만난 날보다 빠릅니다');return}
  b.disabled=true;b.textContent='빈소를 차리는 중';try{await ready.p;const id=api?crypto.randomUUID():newId(),p={name:v('name'),kind:v('kind')==='other'?'star':v('kind'),color:document.querySelector('[name=color]:checked').value,from:v('from'),to:v('to'),line:v('line'),guards:guardF.get(),place:document.querySelector('[name=place]:checked').value,at:Date.now(),by:sess,no:freeNo(document.querySelector('[name=place]:checked').value)};if(!p.no){say('실내 빈소가 10층까지 모두 찼습니다. 야외 빈소를 골라 주세요',6000);b.disabled=false;b.textContent='빈소 차리기';return}const photo=cropF.result();
   hidden=id;const {pet:made,lost}=await store.savePet(id,p,photo);let q=pets.find(x=>x.id===id);if(!q){q=made;pets.push(q)}{const w=$('f-want').value.trim();if($('f-kind').value==='other'&&w)askAnimal(w,q).then(()=>say(`${w}${josa(w,'을','를')} 관리자에게 신청했습니다`,5000)).catch(x=>say(why(x)))}$('regForm').reset();guardF.set([]);$('f-kind').onchange();cropF.clear();show();number();const no=q.room;
-  const out=placeOf(q)==='out',spot=spotName(placeOf(q),no);await fade(()=>out?toField(no):toHall(no));say(`비어 있는 ${spot} 자리를 준비하고 있습니다`);await wait(1500);hidden=null;drawHall();bell(784);say(lost?`${q.name}의 빈소로 ${spot} 자리를 배정했습니다. 사진은 올리지 못했습니다`:`${q.name}의 빈소로 ${spot} 자리를 배정했습니다`,5000);await wait(1900);const d=(out?sites:slots).find(x=>x.pet?.id===id);if(zone===(out?'field':'hall')&&d&&!busy&&!me.q.length)enter(d)}catch(x){hidden=null;say(why(x),6000)}
+  const out=placeOf(q)==='out',spot=spotName(placeOf(q),no);await fade(()=>out?toField(no):toHall(no));say(`비어 있는 ${spot} 자리를 준비하고 있습니다`);await wait(1500);hidden=null;drawHall();bell(784);say(lost?`${q.name}의 빈소로 ${spot} 자리를 배정했습니다. 사진은 올리지 못했습니다`:`${q.name}의 빈소로 ${spot} 자리를 배정했습니다`,5000);await wait(1900);const d=(out?sites:slots).find(x=>x.pet?.id===id);if(zone===(out?'field':'hall')&&d&&!busy&&!me.q.length)enter(d);if(api)setTimeout(()=>showKey(q).catch(()=>{}),2600)}catch(x){hidden=null;say(why(x),6000)}
  b.disabled=false;b.textContent='빈소 차리기'};
 $('n-colors').innerHTML=Object.entries(NC).map(([k,[c,n]],i)=>`<label style="background:${c}" title="${n}"><input type="radio" name="nc" value="${k}" aria-label="${n}" ${i?'':'checked'}></label>`).join('');
 const nicks=['조용한 구름','늦은 오후','작은 등불','따뜻한 담요','느린 산책'];

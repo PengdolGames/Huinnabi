@@ -7,9 +7,9 @@ const no=(p,re)=>assert.rejects(p,re);
 const add=(who,name='보리')=>q(who,`insert into pets(name,kind,color) values($1,'dog','cream') returning id,room_no,owner`,[name]).then(r=>r[0]);
 const place=(who,pet,item,rm=null)=>q(who,'select place_item($1,$2,$3) s',[pet,item,rm]).then(r=>r[0].s);
 const pet=await add(owner);
-test('등록: 로그인한 사람만, 보호자와 호실은 서버가 정한다',async()=>{
+test('등록: 계정 없이 누구나, 보호자와 호실은 서버가 정한다',async()=>{
   assert.equal(pet.owner,owner.id);assert.equal(pet.room_no,1);
-  await no(add(visitor),/row-level security/);await no(add(null),/permission denied/);
+  const v=await add(visitor,'계정 없음');assert.equal(v.owner,visitor.id);assert.equal((await q(visitor,'delete from pets where id=$1 returning id',[v.id])).length,1);await no(add(null),/permission denied/);
   await no(q(other,`insert into pets(name,kind,color,owner) values('x','dog','cream',$1)`,[owner.id]),/permission denied/);
   await no(q(owner,'update pets set room_no=9 where id=$1',[pet.id]),/permission denied/)});
 test('호실: 지운 자리를 다음 아이가 쓴다',async()=>{
@@ -25,7 +25,7 @@ test('옮기기: 보호자는 장소만, 번호까지는 관리자만. 겹치거
   assert.equal(await mv(admin,pet.id,'in',120),120);await no(mv(admin,pet.id,'in',121),/bad_place/);
   const b=await add(owner,'다섯');await no(mv(admin,b.id,'in',120),/taken/);assert.equal(await mv(admin,b.id,'out',120),120);
   assert.equal(await mv(owner,pet.id,'out'),1);assert.equal(await mv(owner,pet.id,'in'),1);await q(owner,'delete from pets where id=$1',[b.id])});
-test('실내가 120곳 모두 차면 야외만 등록된다',async()=>{const d2=await makeDb();for(let i=0;i<7;i++)await d2.user(u(1).slice(0,-2)+(10+i));let k=0;const ins=pl=>d2.as({id:u(1).slice(0,-2)+(10+Math.floor(k++/20))},t=>t.query(`insert into pets(name,kind,color,place) values('x','dog','cream',$1) returning room_no`,[pl]));
+test('실내가 120곳 모두 차면 야외만 등록된다',async()=>{const d2=await makeDb();for(let i=0;i<13;i++)await d2.user(u(1).slice(0,-2)+(10+i));let k=0;const ins=pl=>d2.as({id:u(1).slice(0,-2)+(10+Math.floor(k++/10))},t=>t.query(`insert into pets(name,kind,color,place) values('x','dog','cream',$1) returning room_no`,[pl]));
   let last;for(let i=0;i<120;i++)last=await ins('in');assert.equal(last.rows[0].room_no,120);await no(ins('in'),/floor_full/);assert.equal((await ins('out')).rows[0].room_no,1)});
 test('헌화: 방문자도 가능, 표를 직접 고칠 수는 없다',async()=>{
   await q(visitor,`select add_tribute($1,'flower')`,[pet.id]);const s=(await q(visitor,`select add_tribute($1,'flower') s`,[pet.id]))[0].s;assert.equal(s.flower,2);
@@ -62,7 +62,7 @@ test('동물: 관리자만 추가하고, 보호자는 있는 동물로만 바꾼
   await q(other,`insert into pets(name,kind,color) values('푸름','fish','blue')`)});
 test('직접 입력: 로그인하면 넣고, 자기 사진만, 그 빈소에만, 만든 사람과 보호자와 관리자만 지운다',async()=>{
   const uuid='11111111-1111-4111-8111-111111111111',add=(w,id,o={})=>q(w,`insert into items(id,name,cat,shape,color,photo,pet_id,maker) values($1,'노란 우비','x','y','z',$2,$3,$4) returning cat,custom`,[id,`${(o.dir||w).id}/${uuid}.jpg`,'pet' in o?o.pet:pet.id,(o.maker||w).id]);
-  assert.deepEqual((await add(other,'t1'))[0],{cat:'직접 입력',custom:true});await no(add(visitor,'t2'),/row-level security/);await no(add(other,'t2',{maker:owner}),/row-level security|bad_item/);
+  assert.deepEqual((await add(other,'t1'))[0],{cat:'직접 입력',custom:true});assert.equal((await add(visitor,'t0')).length,1);assert.equal((await q(visitor,`delete from items where id='t0' returning id`)).length,1);await no(add(other,'t2',{maker:owner}),/row-level security|bad_item/);
   await no(add(other,'t2',{dir:owner}),/bad_item/);await no(add(other,'t2',{pet:null}),/bad_item/);await no(add(other,'bowl'),/bad_item/);
   assert.equal((await q(other,`update items set name='바꿈' where id='t1' returning id`)).length,0);
   const p2=(await q(other,`insert into pets(name,kind,color) values('둘','dog','brown') returning id`))[0].id;await no(q(other,`select place_item($1,'t1')`,[p2]),/bad_item/);
@@ -80,4 +80,21 @@ test('촛불: 놓은 자리가 저장되고, 방 밖이나 로그인 전에는 �
 test('시간: 관리자만 바꾸고 모두가 본다',async()=>{const set=(w,v)=>q(w,`insert into settings(id,value) values('time',$1) on conflict(id) do update set value=excluded.value returning id`,[v]);
   await no(set(owner,60),/row-level security/);await no(set(visitor,60),/row-level security/);await set(admin,60);await set(admin,300);assert.equal(Number((await q(null,'select value from settings'))[0].value),300)});
 test('관리자 표는 아무도 API로 바꿀 수 없다',async()=>{await no(q(admin,'insert into admins values($1)',[other.id]),/permission denied/);assert.equal((await q(admin,'select is_admin() a'))[0].a,true);assert.equal((await q(other,'select is_admin() a'))[0].a,false)});
-test('사진: 로그인한 사람이 자기 폴더에만',async()=>{const up=(w,f)=>q(w,`insert into storage.objects(bucket_id,name) values('photos',$1) returning id`,[f+'/a.jpg']);await up(owner,owner.id);await no(up(owner,other.id),/row-level security/);await no(up(visitor,visitor.id),/row-level security/)});
+test('사진: 접속한 사람이 자기 폴더에만',async()=>{const up=(w,f)=>q(w,`insert into storage.objects(bucket_id,name) values('photos',$1) returning id`,[f+'/a.jpg']);await up(owner,owner.id);await up(visitor,visitor.id);
+  await no(up(owner,other.id),/row-level security/);await no(up(visitor,owner.id),/row-level security/);await no(up(null,owner.id),/permission denied|row-level security/)});
+test('보호자 번호: 보호자만 보고, 번호를 넣은 기기도 보호자가 된다',async()=>{
+  const p=await add(visitor,'두부'),code=(w,n=false,id=p.id)=>q(w,'select pet_code($1,$2) c',[id,n]).then(r=>r[0].c),claim=(w,c)=>q(w,'select claim_pet($1) p',[c]).then(r=>r[0].p),mine=w=>q(w,'select my_pets() m').then(r=>r[0].m);
+  const c=await code(visitor);assert.match(c,/^[2-9A-HJ-NP-Z]{10}$/);assert.equal(await code(visitor),c);assert.equal(await code(admin),c);
+  await no(code(visitor2),/denied/);await no(code(null),/permission denied/);await no(claim(null,c),/permission denied/);await no(q(owner,'select * from private.pet_codes'),/permission denied/);
+  const edit=w=>q(w,`update pets set guardians='{"엄마"}' where id=$1 returning id`,[p.id]).then(r=>r.length);
+  assert.equal(await edit(visitor2),0);assert.equal(await claim(visitor2,'AAAAAAAAAA'),null);assert.equal(await claim(visitor2,` ${c.slice(0,5).toLowerCase()}-${c.slice(5)} `),p.id);
+  assert.deepEqual(await mine(visitor2),[p.id]);assert.equal(await edit(visitor2),1);assert.equal(await edit(visitor),1);assert.equal(await code(visitor2),c);assert.equal(await edit(other),0);
+  assert.equal(await claim(visitor,c),p.id);assert.deepEqual(await mine(visitor),[p.id]);assert((await mine(other)).every(x=>x!==p.id));
+  await place(visitor2,p.id,'bowl');assert.equal((await q(other,'select pet_state($1) s',[p.id]))[0].s.items[0].guarded,true);
+  const n=await code(visitor,true);assert.notEqual(n,c);assert.equal(await edit(visitor2),0);assert.equal(await claim(visitor2,c),null);assert.equal(await claim(visitor2,n),p.id);
+  assert.equal((await q(visitor2,'delete from pets where id=$1 returning id',[p.id])).length,1);assert.equal(await claim(visitor2,n),null)});
+test('보호자 번호: 열 번 틀리면 한 시간 막는다',async()=>{const g=await db.user('00000000-0000-4000-8000-000000000077',{anon:true}),t=()=>q(g,`select claim_pet('ZZZZZZZZZZ') p`).then(r=>r[0].p);for(let i=0;i<10;i++)assert.equal(await t(),null);await no(t(),/too_many/)});
+test('액자: 남의 사진을 걸 수 없고, 번호로 이어진 보호자는 액자 사진을 지울 수 있다',async()=>{
+  const f=w=>`${w.id}/22222222-2222-4222-8222-222222222222.jpg`,p=await add(visitor,'사진'),up=w=>q(w,`insert into storage.objects(bucket_id,name) values('photos',$1)`,[f(w)]),hang=(w,n)=>q(w,'update pets set photo=$2 where id=$1 returning id',[p.id,n]),rm=(w,n)=>q(w,'delete from storage.objects where name=$1 returning id',[n]).then(r=>r.length);
+  await up(visitor);await up(owner);await no(hang(visitor,f(owner)),/denied/);assert.equal((await hang(visitor,f(visitor))).length,1);assert.equal(await rm(visitor2,f(visitor)),0);
+  const c=(await q(visitor,'select pet_code($1) c',[p.id]))[0].c;await q(visitor2,'select claim_pet($1)',[c]);assert.equal(await rm(visitor2,f(owner)),0);assert.equal(await rm(visitor2,f(visitor)),1)});

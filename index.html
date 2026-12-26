@@ -35,13 +35,6 @@
 <div id="fade"></div>
 <aside id="reg" hidden aria-label="아이 등록하기">
   <div class="top"><h2>아이 등록하기</h2><button data-close>닫기</button></div>
-  <div id="loginBox" hidden>
-    <p class="note" style="margin-bottom:12px">등록한 빈소를 나중에도 관리할 수 있도록 로그인이 필요합니다. 추모는 로그인 없이 할 수 있습니다.</p>
-    <button class="go" id="kakao" hidden style="background:#fee500;color:#191600;width:100%;margin-bottom:12px">카카오로 로그인</button>
-    <form id="loginForm"><label>이메일<input id="l-mail" type="email" required autocomplete="email"></label><button class="go">로그인 코드 받기</button></form>
-    <form id="codeForm" hidden><p class="note" id="l-sent"></p><label>메일로 받은 코드<input id="l-code" required autocomplete="one-time-code" inputmode="numeric" autocapitalize="off" spellcheck="false"></label><button class="go">로그인</button><p><button type="button" id="l-again">코드 다시 받기</button> <button type="button" id="l-other">다른 이메일 쓰기</button></p></form>
-  </div>
-  <p class="note" id="whoami" hidden></p>
   <form id="regForm">
     <fieldset><legend>우리 아이 사진</legend><div class="crop"><canvas id="f-crop" width="480" height="616" role="img" aria-label="액자에 들어갈 사진 미리보기"></canvas><div><label class="btn">사진 고르기<input id="f-photo" type="file" accept="image/*"></label><p class="note" id="f-tip">사진을 올리면 빈소의 액자에 걸립니다. 올리지 않으면 그림이 대신 들어갑니다.</p><label id="f-zl" hidden>크기<input id="f-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div></div></fieldset>
     <label>이름<input id="f-name" maxlength="12" required autocomplete="off"></label>
@@ -60,10 +53,30 @@
     <button class="go" id="regGo">빈소 차리기</button>
   </form>
 </aside>
+<aside id="login" hidden aria-label="관리자 로그인">
+  <div class="top"><h2>관리자 로그인</h2><button data-close>닫기</button></div>
+  <div id="loginBox" hidden>
+    <p class="note" style="margin-bottom:12px">관리자만 로그인합니다. 추모와 등록은 로그인 없이 할 수 있습니다.</p>
+    <button class="go" id="kakao" hidden style="background:#fee500;color:#191600;width:100%;margin-bottom:12px">카카오로 로그인</button>
+    <form id="loginForm"><label>이메일<input id="l-mail" type="email" required autocomplete="email"></label><button class="go">로그인 코드 받기</button></form>
+    <form id="codeForm" hidden><p class="note" id="l-sent"></p><label>메일로 받은 코드<input id="l-code" required autocomplete="one-time-code" inputmode="numeric" autocapitalize="off" spellcheck="false"></label><button class="go">로그인</button><p><button type="button" id="l-again">코드 다시 받기</button> <button type="button" id="l-other">다른 이메일 쓰기</button></p></form>
+  </div>
+  <p class="note" id="whoami" hidden></p>
+</aside>
+<aside id="key" hidden aria-label="보호자 번호">
+  <div class="top"><h2>보호자 번호</h2><button data-close>닫기</button></div>
+  <p id="keyFor"></p>
+  <p class="keyno" id="keyNo"></p>
+  <button class="go" id="keyCopy">번호 복사하기</button>
+  <p class="note">이 번호를 적어 두세요. 휴대폰을 바꾸거나 브라우저 기록이 지워져도, 추모 목록에서 이 번호를 넣으면 다시 보호자가 됩니다. 아이폰은 한동안 들어오지 않으면 기록이 저절로 지워질 수 있습니다.</p>
+  <p class="note">번호를 아는 사람은 누구나 이 빈소를 고치고 지울 수 있으니 가족에게만 알려 주세요.</p>
+</aside>
 <aside id="all" hidden aria-label="추모 목록">
   <div class="top"><h2>추모 목록</h2><button data-close>닫기</button></div>
   <p class="note" id="allNote"></p>
+  <details id="claim" hidden><summary>보호자 번호로 우리 아이 찾기</summary><form id="claimForm"><label>보호자 번호<input id="k-code" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX"></label><button class="go">우리 아이 찾기</button></form></details>
   <ul id="pets"></ul>
+  <button class="quiet" id="openLogin" hidden>관리자 로그인</button>
 </aside>
 <aside id="time" hidden aria-label="시간 바꾸기">
   <div class="top"><h2>시간 바꾸기</h2><button data-close>닫기</button></div>
@@ -159,6 +172,7 @@
   <div><button class="go" id="c-kgo">이 모습으로 바꾸기</button></div>
   <ul class="req" id="anReq"></ul>
   <h3>보호자 이름</h3><p class="note">6명까지 적을 수 있고, 빈소와 문패에 함께 보입니다.</p><div class="names" id="c-guards"></div><div><button class="go" id="c-ggo">보호자 이름 저장</button></div>
+  <div id="keyBox" hidden><h3>보호자 번호</h3><p class="note" style="margin:4px 0 8px">다른 기기에서도 이 빈소를 관리할 때 씁니다.</p><div class="row" style="margin:0"><button class="go" id="keyShow">번호 보기</button><button class="quiet" id="keyNew">새 번호로 바꾸기</button></div></div>
   <h3>액자 사진</h3><div class="crop"><canvas id="c-crop" width="480" height="616" role="img" aria-label="액자에 들어갈 사진 미리보기"></canvas><div><label class="btn">새 사진 고르기<input id="c-photo" type="file" accept="image/*"></label><p class="note" id="c-tip">사진을 올리면 빈소의 액자에 걸립니다. 올리지 않으면 그림이 대신 들어갑니다.</p><label id="c-zl" hidden>크기<input id="c-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div></div><div class="row"><button class="go" id="c-save" disabled>이 사진으로 바꾸기</button></div>
   <h3>등록 지우기</h3><p class="note">빈소와 함께 게시판의 쪽지도 모두 지워집니다.</p><div class="row"><button class="quiet" id="del">이 아이의 등록 지우기</button></div></div>
 </aside>

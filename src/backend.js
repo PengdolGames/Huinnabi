@@ -30,6 +30,8 @@ export async function connect() {
   const user = session?.user || null, uid = user?.id || null, member = !!user && !user.is_anonymous;
   // 다른 탭에서 로그인하거나 로그아웃하면 새로 읽는다
   sb.auth.onAuthStateChange((_, s) => { if (s && s.user.id !== uid) setTimeout(() => location.reload()); });
+  // 이 기기가 보호자인 빈소. 등록했거나 보호자 번호를 넣은 곳이다
+  const mine = new Set(user && !DEV_STAGE || member ? await run(sb.rpc('my_pets')).catch(() => []) : []);
   const editor = member ? await run(sb.rpc('is_admin')).catch(() => false) : false;
 
   const lists = {
@@ -51,10 +53,11 @@ export async function connect() {
     return file;
   };
   const unlinkPhoto = f => { if (f) sb.storage.from('photos').remove([f]).catch(() => {}); };
+  const dropPhoto = async p => { if (p.photo) await sb.storage.from('photos').remove([p.photo]).catch(() => {}); };
   const itemRow = v => ({name: v.name, cat: v.cat, shape: v.shape, color: v.color, emoji: v.emoji || null, photo: v.photo || null, pet_id: v.pet || null, off: !!v.off});
 
   return {
-    uid, member, editor, email: user?.email || '', kakao: KAKAO,
+    uid, member, editor, mine, email: user?.email || '', kakao: KAKAO,
     photoUrl: f => PHOTO.test(f || '') ? sb.storage.from('photos').getPublicUrl(f).data.publicUrl : null,
 
     async loginEmail(email) { await run(sb.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}})); },
@@ -75,21 +78,25 @@ export async function connect() {
     refresh,
 
     async addPet(id, p, canvas) {
+      if (!uid) throw {code: 'login_required'};
       let photo = null, lost = false;
       if (canvas) try { photo = await upload(canvas); } catch { lost = true; }
       try {
         const [r] = await run(sb.from('pets').insert({id, name: p.name, kind: p.kind, color: p.color, met_on: p.from || null, left_on: p.to || null, line: p.line, guardians: p.guards || [], place: p.place, photo}).select('*'));
-        refresh('pets'); return {pet: toPet(r), lost};
+        mine.add(r.id); refresh('pets'); return {pet: toPet(r), lost};
       } catch (e) { unlinkPhoto(photo); throw e; }
     },
-    async removePet(p) { await touch(sb.from('pets').delete().eq('id', p.id)); unlinkPhoto(p.photo); refresh('pets'); },
+    // 다른 기기에서 올린 액자 사진은 빈소에 걸려 있는 동안만 지울 수 있어서, 사진을 먼저 지운다
+    async removePet(p) { await dropPhoto(p); await touch(sb.from('pets').delete().eq('id', p.id)); refresh('pets'); },
+    petCode: (id, renew = false) => run(sb.rpc('pet_code', {p_pet: id, p_new: renew})),
+    async claim(code) { const id = await run(sb.rpc('claim_pet', {p_code: code})); if (!id) throw {code: 'bad_key'}; mine.add(id); refresh('pets'); return id; },
     async move(id, place, no) { const n = await run(sb.rpc('move_pet', {p_pet: id, p_place: place, p_no: no ?? null})); refresh('pets'); return n; },
     async setKind(id, kind, color) { await touch(sb.from('pets').update({kind, color}).eq('id', id)); refresh('pets'); },
     async setGuards(id, guardians) { await touch(sb.from('pets').update({guardians}).eq('id', id)); refresh('pets'); },
     async setPhoto(p, canvas) {
-      const photo = await upload(canvas);
+      const photo = await upload(canvas); await dropPhoto(p);
       try { await touch(sb.from('pets').update({photo}).eq('id', p.id)); } catch (e) { unlinkPhoto(photo); throw e; }
-      unlinkPhoto(p.photo); refresh('pets'); return photo;
+      refresh('pets'); return photo;
     },
 
     state: pet => run(sb.rpc('pet_state', {p_pet: pet})),
