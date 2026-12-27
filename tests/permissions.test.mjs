@@ -102,3 +102,9 @@ test('사진 정리: 보호자는 자기 빈소에 걸린 남의 물품 사진�
   const f=(w,k)=>`${w.id}/3333333${k}-3333-4333-8333-333333333333.jpg`,p=await add(visitor,'정리'),o=await add(other,'다른'),up=(w,k)=>q(w,`insert into storage.objects(bucket_id,name) values('photos',$1)`,[f(w,k)]),rm=(w,n)=>q(w,'delete from storage.objects where name=$1 returning id',[n]).then(r=>r.length);
   for(const [k,pt] of[[1,p],[2,o]]){await up(visitor2,k);await q(visitor2,`insert into items(id,name,cat,shape,color,photo,pet_id,maker) values($1,'우비','x','y','z',$2,$3,$4)`,['c'+k,f(visitor2,k),pt.id,visitor2.id])}
   await up(visitor2,3);assert.equal(await rm(visitor,f(visitor2,3)),0);assert.equal(await rm(visitor,f(visitor2,2)),0);assert.equal(await rm(visitor,f(visitor2,1)),1)});
+test('접속자 통계: 기기마다 하루 한 번만 세고, 관리자만 본다',async()=>{
+  const go=(w,v='kakao')=>q(w,'select visit($1)',[v]),st=w=>q(w,'select visit_stats(7) s').then(r=>r[0].s);
+  await go(visitor);await go(visitor,'instagram');await go(visitor2,'<b>');await go(admin);await no(go(null),/permission denied/);
+  await db.query(`insert into private.visits(day,user_id,via) select day-1,user_id,via from private.visits where user_id=$1`,[visitor.id]);
+  const s=await st(admin),t=s.days.at(-1);assert.equal(s.days.length,7);assert.deepEqual([t.people,t.fresh,s.days.at(-2).people,s.total],[2,1,1,2]);assert.deepEqual(s.via,{kakao:2,direct:1});assert.equal(s.hours.length,24);assert.equal(s.hours.reduce((a,b)=>a+b),3);
+  await no(st(visitor),/denied/);await no(st(null),/permission denied/);await no(q(admin,'select * from private.visits'),/permission denied/)});

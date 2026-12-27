@@ -14,7 +14,7 @@
 <header>
   <h1 id="title">흰나비 추모관</h1>
   <p id="dates">떠난 동물을 함께 추모하는 곳</p><p id="line"></p><p id="guards"></p><p id="here"></p><p><span id="clock"></span> <button id="openTime" hidden>시간 바꾸기</button></p>
-  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openShare" hidden>부고 전하기</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openRoster" hidden>전체 빈소 관리</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
+  <div class="row"><button class="go h" id="openReg">아이 등록하기</button><button class="go r" id="leave">복도로 나가기</button><button id="openList">추모 목록</button><button class="r" id="openShare" hidden>부고 전하기</button><button class="r" id="openManage" hidden>빈소 관리</button><button id="openRoster" hidden>전체 빈소 관리</button><button id="openStats" hidden>접속자 통계</button><button id="openAdmin" hidden>신청 관리<b></b></button></div>
 </header>
 <p id="say" role="status">바닥을 누르거나 WASD로 걷고, 문을 누르면 빈소에 들어갑니다</p>
 <nav>
@@ -64,7 +64,7 @@
   <ul class="plain">
     <li><strong>빈소를 등록할 때:</strong> 반려동물의 이름, 종류, 사진, 날짜, 소개말과 보호자 이름(선택). 빈소를 차리고 보여 주는 데 씁니다.</li>
     <li><strong>추모할 때:</strong> 쪽지와 보내는 이 이름, 직접 올린 물품의 이름과 사진, 헌화와 촛불, 올린 시각. 빈소에 보여 주는 데 씁니다.</li>
-    <li><strong>접속할 때:</strong> 자동으로 만들어지는 방문자 번호. 누가 등록하고 썼는지 구분해 본인만 고칠 수 있게 하는 데 씁니다.</li>
+    <li><strong>접속할 때:</strong> 자동으로 만들어지는 방문자 번호. 누가 등록하고 썼는지 구분해 본인만 고칠 수 있게 하는 데 씁니다. 방문한 날짜와 시각, 들어온 곳(인스타그램, 카카오톡 등)은 접속자 수를 세는 데 쓰고 13개월 뒤에 지웁니다.</li>
     <li><strong>서버가 자동으로 남기는 것:</strong> 접속 주소(IP), 브라우저 종류, 접속 시각. 오류와 악용을 막는 데 씁니다.</li>
   </ul>
   <p>캐릭터의 위치와 움직임은 같은 곳에 있는 사람에게 실시간으로만 전하고 저장하지 않습니다. 사진에 들어 있는 촬영 위치 정보는 올리기 전에 지워집니다.</p>
@@ -204,6 +204,21 @@
    <fieldset><legend>쪽지 색</legend><div class="sw" id="n-colors"></div></fieldset>
    <button class="go">게시판에 붙이기</button></form>
   <ul id="list"></ul>
+</aside>
+<aside id="stats" hidden aria-label="접속자 통계">
+  <div class="top"><h2>접속자 통계</h2><button data-close>닫기</button></div>
+  <p class="note">이 화면은 관리자에게만 보입니다. 한 기기를 하루에 한 번만 세고, 관리자는 세지 않습니다.</p>
+  <label>기간<select id="st-n"><option value="7">최근 7일</option><option value="14" selected>최근 14일</option><option value="30">최근 30일</option></select></label>
+  <div class="tiles" id="stTiles"></div>
+  <h3>날마다 들어온 기기</h3>
+  <p class="note" id="stTip" role="status"></p>
+  <div class="cols" id="stDays"></div>
+  <h3>들어온 시간</h3>
+  <div class="cols" id="stHours"></div>
+  <h3>들어온 곳</h3>
+  <ul id="stVia"></ul>
+  <details><summary>날짜별 숫자 보기</summary><table id="stTable"></table></details>
+  <button class="quiet" id="stGo">새로 읽기</button>
 </aside>
 <aside id="roster" hidden aria-label="전체 빈소 관리">
   <div class="top"><h2>전체 빈소 관리</h2><button data-close>닫기</button></div>

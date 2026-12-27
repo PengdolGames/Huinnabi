@@ -34,6 +34,12 @@ export async function connect() {
   const mine = new Set(user && !DEV_STAGE || member ? await run(sb.rpc('my_pets')).catch(() => []) : []);
   const editor = member ? await run(sb.rpc('is_admin')).catch(() => false) : false;
 
+  // 접속자 수: 한 기기를 하루에 한 번만 센다. 자동으로 도는 브라우저와 관리자는 빼고, 실패해도 추모에는 지장이 없다
+  if (user && !editor && !DEV_STAGE && !navigator.webdriver && !/headless|bot\b|crawl|spider|preview/i.test(navigator.userAgent)) {
+    const ua = navigator.userAgent; let ref = ''; try { ref = new URL(document.referrer).hostname; } catch { /* 바로 들어옴 */ }
+    const via = /instagram/i.test(ua + ref) ? 'instagram' : /kakao/i.test(ua + ref) ? 'kakao' : /(^|\.)(google|naver|daum|bing)\./.test(ref) ? 'search' : ref && ref !== location.hostname ? 'link' : 'direct';
+    run(sb.rpc('visit', {p_via: via})).catch(() => {});
+  }
   const lists = {
     pets: async () => {                                  // 한 번에 1000줄까지만 오므로 나눠 읽는다
       const all = [];
@@ -92,6 +98,7 @@ export async function connect() {
       for (const i of l) await dropPhoto(i);
       await dropPhoto(p); await touch(sb.from('pets').delete().eq('id', p.id)); refresh('pets');
     },
+    stats: n => run(sb.rpc('visit_stats', {p_days: n})),
     petCode: (id, renew = false) => run(sb.rpc('pet_code', {p_pet: id, p_new: renew})),
     async claim(code) { const id = await run(sb.rpc('claim_pet', {p_code: code})); if (!id) throw {code: 'bad_key'}; mine.add(id); refresh('pets'); return id; },
     async move(id, place, no) { const n = await run(sb.rpc('move_pet', {p_pet: id, p_place: place, p_no: no ?? null})); refresh('pets'); return n; },

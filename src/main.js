@@ -713,7 +713,7 @@ function drawField(force){const row=clamp(Math.round((-3-me.g.position.z)/FGAP)+
 const TIMES={'새벽':DAY-PRE+3,'낮':135,'해 질 녘':625,'밤':735};
 const phase=()=>isDawn()?'새벽':tod.u<560?'낮':tod.u<735?'해 질 녘':'밤';
 function setShift(v){shift=Number.isFinite(v)?clamp(v,0,1e8):0;drawTime()}
-function drawTime(){$('openTime').hidden=$('openRoster').hidden=!editor;readTime();$('tmCells').replaceChildren(...Object.entries(TIMES).map(([n,u])=>{const b=el('button',{type:'button',textContent:n});b.setAttribute('aria-pressed',phase()===n);b.onclick=()=>jump(shift+(u-tod.u+DAY)%DAY,n);return b}));$('tmReset').hidden=!shift}
+function drawTime(){$('openTime').hidden=$('openRoster').hidden=!editor;$('openStats').hidden=!editor||!api;readTime();$('tmCells').replaceChildren(...Object.entries(TIMES).map(([n,u])=>{const b=el('button',{type:'button',textContent:n});b.setAttribute('aria-pressed',phase()===n);b.onclick=()=>jump(shift+(u-tod.u+DAY)%DAY,n);return b}));$('tmReset').hidden=!shift}
 async function jump(v,n){if(!editor)return;readTime();for(const b of $('tmCells').children)b.disabled=true;try{await store.setTime(Math.round(v));setShift(Math.round(v));say(n?`시간을 ${n}${n==='낮'||n==='새벽'||n==='밤'||n==='해 질 녘'?'으로':'로'} 바꾸었습니다`:'원래 시간으로 되돌렸습니다')}catch(x){say(why(x));drawTime()}}
 $('openTime').onclick=()=>{drawTime();show('time')};$('tmReset').onclick=()=>jump(0);
 /* ---------- 캐릭터 꾸미기 ---------- */
@@ -724,6 +724,17 @@ function setLook(v){me.dress({...me.look,...v});save('petfun.look',me.look);draw
 function drawLook(){const l=me.look;$('lkFront').src=mirror(false);$('lkBack').src=mirror(true);$('lkHair').replaceChildren(...Object.entries(HAIR).map(([k,n])=>{const b=el('button',{type:'button',textContent:n,onclick:()=>setLook({h:k})});b.setAttribute('aria-pressed',l.h===k);return b}));
  for(const [id,k,list] of[['lkHc','hc',HAIRC],['lkC','c',COATC]])$(id).replaceChildren(...list.map(([c,n])=>{const b=el('button',{type:'button',title:n,onclick:()=>setLook({[k]:c})});b.style.background=c;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',l[k].toLowerCase()===c);return b}));$('lk-hc').value=l.hc;$('lk-c').value=l.c}
 $('openLook').onclick=()=>{drawLook();show('look')};$('lk-hc').oninput=e=>setLook({hc:e.target.value});$('lk-c').oninput=e=>setLook({c:e.target.value});
+/* ---------- 관리자: 접속자 통계 ---------- */
+const VIA={instagram:'인스타그램',kakao:'카카오톡',search:'검색',link:'다른 사이트',direct:'주소로 바로'};
+/* 막대 하나마다 누를 수 있다. 값은 가장 큰 것과 고른 것만 적고, 나머지는 표에서 본다 */
+function columns(box,l,tip){const top=Math.max(1,...l.map(x=>x.n)),peak=l.findIndex(x=>x.n===top);box.replaceChildren(...l.map((x,i)=>{const b=el('button',{type:'button',title:x.say},el('b',{textContent:i===peak&&x.n?x.n:''}),el('i'),el('small',{textContent:x.tick}));b.setAttribute('aria-label',x.say);b.children[1].style.height=x.n?Math.max(3,x.n/top*108)+'px':'0';b.onclick=b.onmouseenter=b.onfocus=()=>{for(const o of box.children)o.classList.toggle('on',o===b);tip.textContent=x.say};return b}))}
+async function drawStats(){const n=+$('st-n').value,b=$('stGo');b.disabled=true;$('stTip').textContent='읽는 중입니다';try{const s=await api.stats(n),D=s.days,t=D.at(-1),md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,step=Math.ceil(n/7);
+ $('stTiles').replaceChildren(...[[t.people,'오늘 들어온 기기'],[t.fresh,'그중 처음 온 기기'],[s.total,'지금까지 들어온 기기'],[s.mourners,'헌화, 촛불을 남긴 기기'],[s.pets,'빈소'],[s.letters,'쪽지']].map(([v,k])=>el('div',{},el('b',{textContent:v.toLocaleString('ko-KR')}),el('span',{textContent:k}))));
+ columns($('stDays'),D.map((d,i)=>({n:d.people,tick:(D.length-1-i)%step?'':md(d.day),say:`${md(d.day)} ${d.people}대 (처음 ${d.fresh}대, 새 빈소 ${d.pets}곳)`})),$('stTip'));$('stTip').textContent=`오늘 ${t.people}대. 막대를 누르면 그날 숫자가 나옵니다`;
+ columns($('stHours'),s.hours.map((c,h)=>({n:c,tick:h%6?'':h+'시',say:`${h}시부터 ${h+1}시 사이 ${c}대`})),$('stTip'));
+ const v=Object.entries(s.via).sort((a,b)=>b[1]-a[1]),m=Math.max(1,...v.map(x=>x[1]));$('stVia').replaceChildren(...v.map(([k,c])=>{const i=el('i');i.style.width=c/m*100+'%';return el('li',{},el('span',{textContent:VIA[k]||k}),el('span',{},i),el('b',{textContent:c}))}));
+ $('stTable').replaceChildren(el('tr',{},...['날짜','기기','처음','새 빈소'].map(x=>el('th',{textContent:x}))),...D.toReversed().map(d=>el('tr',{},...[md(d.day),d.people,d.fresh,d.pets].map(x=>el('td',{textContent:x})))))}catch(x){$('stTip').textContent=why(x)}b.disabled=false}
+$('openStats').onclick=()=>{show('stats');$('stats').scrollTop=0;drawStats()};$('st-n').onchange=$('stGo').onclick=drawStats;
 /* ---------- 관리자: 어디서든 전체 빈소 보기와 관리 ---------- */
 let rsMax=40;
 function drawRoster(){if($('roster').hidden)return;const q=$('rs-q').value.trim().toLowerCase(),pl=$('rs-pl').value,by=$('rs-by').value,all=pets.filter(p=>(!pl||placeOf(p)===pl)&&(!q||[p.name,roomName(p),kindName(p.kind),...guardsOf(p)].join(' ').toLowerCase().includes(q)));
@@ -794,7 +805,7 @@ function drawLetters(ls){const who=api?uid:sess;$('list').replaceChildren(...ls.
   if(n.by===who||!cur.sample&&mayManage(cur)){const b=document.createElement('button');b.textContent='쪽지 떼기';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 떼어집니다';return}b.disabled=true;try{await store.unletter(n);say('쪽지를 떼었습니다')}catch(x){say(why(x));b.disabled=false}};l.append(b)}return l}));
  drawBoard(ls,cur.name)}
 let atBoard=false;
-const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key','privacy','share'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
+const show=id=>{for(const p of['reg','all','book','items','admin','manage','floors','move','look','time','roster','login','key','privacy','share','stats'])$(p).hidden=p!==id;atBoard=id==='book';document.body.classList.toggle('board',atBoard);if(id&&id!=='book'&&innerWidth>700)$(id).querySelector('input:not([type=file]),textarea,li button')?.focus({preventScroll:true})};
 let turn=0;
 function setFace(p){const n=++turn,put=i=>{if(n!==turn)return;face.map?.dispose();face.map=photoTex(i);face.needsUpdate=true};put(picture(p));photoOf(p,put)}
 let busy=false,near=null;
