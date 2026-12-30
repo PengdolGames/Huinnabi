@@ -4,7 +4,7 @@ import {createClient} from '@supabase/supabase-js';
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const DEV_STAGE = import.meta.env.VITE_STAGE === 'dev';   // 개발 서버: 관리자만 들어온다
 const KAKAO = import.meta.env.VITE_KAKAO_LOGIN === 'true';
-const CODES = ['table_full', 'guarded', 'too_many', 'login_required', 'bad_item', 'not_found', 'floor_full', 'taken', 'denied'];
+const CODES = ['table_full', 'guarded', 'too_many', 'login_required', 'bad_item', 'not_found', 'floor_full', 'taken', 'frames_full', 'denied'];
 const PHOTO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
 
 const fail = e => {
@@ -17,7 +17,7 @@ const run = async q => { const {data, error} = await q; if (error) fail(error); 
 const touch = async q => { if (!(await run(q.select('id'))).length) throw {code: 'denied'}; };
 const time = s => Date.parse(s) || 0;
 
-const toPet = r => ({id: r.id, by: r.owner, no: r.room_no, name: r.name, kind: r.kind, color: r.color, from: r.met_on || '', to: r.left_on || '', line: r.line, guards: r.guardians || [], place: r.place, photo: r.photo, at: time(r.created_at)});
+const toPet = r => ({id: r.id, by: r.owner, no: r.room_no, name: r.name, kind: r.kind, color: r.color, from: r.met_on || '', to: r.left_on || '', line: r.line, guards: r.guardians || [], place: r.place, photo: r.photo, frames: r.frames || [], at: time(r.created_at)});
 const toItem = r => ({id: r.id, name: r.name, cat: r.cat, shape: r.shape, color: r.color, emoji: r.emoji || '', photo: r.photo, pet: r.pet_id || '', off: r.off, by: r.maker, at: time(r.created_at)});
 const toReq = r => ({id: r.id, name: r.name, cat: r.cat, note: r.note, pet: r.pet_id || '', petName: r.pet_name, by: r.requester, status: r.status, at: time(r.created_at)});
 const toLetter = r => ({id: r.id, by: r.author, nick: r.nick, text: r.text, color: r.color, at: time(r.created_at)});
@@ -96,6 +96,7 @@ export async function connect() {
     async removePet(p) {
       const l = await run(sb.from('items').select('*').eq('custom', true).eq('pet_id', p.id)).catch(() => []);
       for (const i of l) await dropPhoto(i);
+      for (const photo of p.frames || []) await dropPhoto({photo});
       await dropPhoto(p); await touch(sb.from('pets').delete().eq('id', p.id)); refresh('pets');
     },
     stats: n => run(sb.rpc('visit_stats', {p_days: n})),
@@ -109,6 +110,14 @@ export async function connect() {
       try { await touch(sb.from('pets').update({photo}).eq('id', p.id)); } catch (e) { unlinkPhoto(photo); throw e; }
       refresh('pets'); return photo;
     },
+
+    // 작은 액자: 권한은 걸려 있는 동안만 있으므로 파일을 먼저 지우고 뺀다
+    async addFrame(p, canvas) {
+      const photo = await upload(canvas).catch(() => { throw {code: 'photo'}; });
+      try { const l = await run(sb.rpc('add_frame', {p_pet: p.id, p_photo: photo})); refresh('pets'); return l; }
+      catch (e) { unlinkPhoto(photo); throw e; }
+    },
+    async dropFrame(p, photo) { await dropPhoto({photo}); const l = await run(sb.rpc('drop_frame', {p_pet: p.id, p_photo: photo})); refresh('pets'); return l; },
 
     state: pet => run(sb.rpc('pet_state', {p_pet: pet})),
     tribute: (pet, kind) => run(sb.rpc('add_tribute', {p_pet: pet, p_kind: kind})),

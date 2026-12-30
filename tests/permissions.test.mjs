@@ -108,3 +108,10 @@ test('접속자 통계: 기기마다 하루 한 번만 세고, 관리자만 본�
   await db.query(`insert into private.visits(day,user_id,via) select day-1,user_id,via from private.visits where user_id=$1`,[visitor.id]);
   const s=await st(admin),t=s.days.at(-1);assert.equal(s.days.length,7);assert.deepEqual([t.people,t.fresh,s.days.at(-2).people,s.total],[2,1,1,2]);assert.deepEqual(s.via,{kakao:2,direct:1});assert.equal(s.hours.length,24);assert.equal(s.hours.reduce((a,b)=>a+b),3);
   await no(st(visitor),/denied/);await no(st(null),/permission denied/);await no(q(admin,'select * from private.visits'),/permission denied/)});
+test('작은 액자: 보호자와 관리자만 자기가 올린 사진을 8장까지 걸고 뺀다',async()=>{
+  const f=(w,k)=>`${w.id}/4444444${k}-4444-4444-8444-444444444444.jpg`,p=await add(visitor,'액자'),hang=(w,n)=>q(w,'select add_frame($1,$2) f',[p.id,n]).then(r=>r[0].f),off=(w,n)=>q(w,'select drop_frame($1,$2) f',[p.id,n]).then(r=>r[0].f),rm=(w,n)=>q(w,'delete from storage.objects where name=$1 returning id',[n]).then(r=>r.length);
+  await no(hang(other,f(other,0)),/denied/);await no(hang(null,f(visitor,0)),/permission denied/);await no(hang(visitor,f(other,0)),/denied/);await no(hang(visitor,visitor.id+'/x.jpg'),/denied/);await no(hang(visitor,null),/denied/);
+  await no(q(visitor,`update pets set frames='{a}' where id=$1`,[p.id]),/permission denied/);
+  for(let i=0;i<7;i++)await hang(visitor,f(visitor,i));assert.equal((await hang(visitor,f(visitor,0))).length,7);assert.equal((await hang(admin,f(admin,7))).length,8);await no(hang(visitor,f(visitor,8)),/frames_full/);
+  await q(admin,`insert into storage.objects(bucket_id,name) values('photos',$1)`,[f(admin,7)]);assert.equal(await rm(other,f(admin,7)),0);assert.equal(await rm(visitor,f(admin,7)),1);
+  await no(off(other,f(visitor,0)),/denied/);assert.equal((await off(visitor,f(admin,7))).length,7);assert.equal((await q(null,'select frames from pets where id=$1',[p.id]))[0].frames.length,7)});

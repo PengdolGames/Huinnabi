@@ -94,7 +94,7 @@ npm run db:prod
   1. **Authentication > Emails > SMTP Settings**에서 SMTP를 연결합니다. 비밀번호는 저장소나 채팅에 적지 않습니다.
   2. **Emails > Templates**의 **Confirm sign up**과 **Magic link** 두 가지를 모두 아래 내용으로 바꿉니다.
      ```html
-     <h2>흰나비 추모관</h2><p>로그인 코드: <strong style="font-size:24px">{{ .Token }}</strong></p><p>추모관 화면에 이 숫자를 넣어 주세요. 요청하지 않았다면 이 메일을 지우셔도 됩니다.</p>
+     <h2>흰나비 사진관</h2><p>로그인 코드: <strong style="font-size:24px">{{ .Token }}</strong></p><p>사진관 화면에 이 숫자를 넣어 주세요. 요청하지 않았다면 이 메일을 지우셔도 됩니다.</p>
      ```
 - **개인정보 안내(필수):** 화면에 들어 있습니다. 저장하는 것이나 맡기는 회사가 바뀌면 index.html의 안내도 고칩니다. `VITE_CONTACT`에 문의처를 꼭 넣으세요.
 - **받는 정보:** 사진과 이름을 받습니다.

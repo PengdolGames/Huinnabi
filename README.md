@@ -1,4 +1,4 @@
-# 흰나비 추모관
+# 흰나비 사진관
 
 떠난 동물을 함께 추모하는 곳.
 
@@ -90,4 +90,4 @@ insert into public.admins select id from auth.users where email = '내 이메일
 
 ## 공유 링크
 
-빈소마다 `/p/아이디` 주소가 있습니다. `api/p.js`(Vercel 함수)가 이름과 사진이 든 미리보기를 만들고 그 빈소로 보냅니다. 추모관 대표 그림은 `public/og.jpg`입니다.
+빈소마다 `/p/아이디` 주소가 있습니다. `api/p.js`(Vercel 함수)가 이름과 사진이 든 미리보기를 만들고 그 빈소로 보냅니다. 사진관 대표 그림은 `public/og.jpg`입니다.
